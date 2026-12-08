@@ -19,7 +19,9 @@ GitHub Pages ne publie que le code de l'appli. Tes photos et relevés ne quitten
 
 ## Utilisation
 
-- **Zone active** : choisis-la ou crée-la en haut de l'écran (types : Logement, Cage, Sous-sol…). Les sujets proposés dépendent du type de zone.
+- **Création d'opération** : nombre de bâtiments, cages, étages, façades, combles, sous-sol et ses locaux, ascenseur, vide-ordures. L'appli génère l'arbre des lieux (Commun à l'opération › Bâtiment › Enveloppe / Sous-sol / Cage A… / Logements).
+- **Lieu actif** : fil d'Ariane en haut (BAT 3 › Cage B › Escalier et paliers), boutons ◀ / « Lieu suivant ▶ » pour parcourir dans l'ordre de visite, arbre complet en touchant le lieu (récents, + Logement, + Lieu, Dupliquer un bâtiment, intitulé de façade pour le rapport).
+- **Éléments** : proposés selon le lieu et groupés par chapitre du rapport (Murs, Plafond, Sol rattachés au bon chapitre selon le lieu). Niveau (RDC, R+1…) en pastille dans les escaliers et couloirs.
 - **Gros bouton photo** : ouvre l'appareil photo, puis la fiche rapide (sujet, mesure, constats, priorité, communs / privatif, note texte ou vocale).
 - **Classer plus tard** : la photo va dans « à classer ».
 - **Fiche op. / syndic** (bouton en haut de la visite) : le descriptif du bâtiment (année, niveaux, logements…) et 16 questions au syndic (contrats, diagnostics, ravalement…), chacune avec un statut À demander / Demandé / Reçu / Sans objet et une réponse. « Copier la liste » prépare le texte du mail au syndic.

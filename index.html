@@ -93,12 +93,18 @@ audio{width:100%}
 const LOTS=[
  ['structure','Structure'],['toiture','Toiture'],['facades','Façades'],['fenetres','Fenêtres et occultations'],
  ['caves','Caves'],['ventilation','Ventilation'],['eau','Eau froide'],['evac','Évacuation EU / EV / EP'],
- ['elec','Électricité'],['gaz','Gaz'],['chauffage','Production chauffage / ECS'],['circulations','Circulations intérieures'],
+ ['elec','Électricité'],['gaz','Gaz'],['chauffage','Production chauffage / ECS'],['circulations','Circulations intérieures'],['ascenseur','Ascenseur'],
  ['locaux','Locaux communs / OM'],['incendie','Sécurité incendie']
 ].map(([id,n])=>({id,n}));
 const LOTN=Object.fromEntries(LOTS.map(l=>[l.id,l.n]));
-const ZT={ext:'Extérieurs',fac:'Façade',toit:'Toiture',ss:'Sous-sol',loc:'Local commun',chf:'Chaufferie',cage:"Cage d'escalier",log:'Logement',aut:'Autre'};
-const DEFZ=[['ext','Extérieurs / abords'],['fac','Façade principale'],['fac','Façade arrière'],['toit','Toiture'],['ss','Sous-sol'],['loc','Local OM'],['loc','Local vélos'],['chf','Chaufferie'],['cage','Cage A'],['log','Logement 1']];
+const LT={acc:'Accès / voiries / stationnement',annexe:'Locaux annexes communs',pied:'Pieds de façade / réseaux',fac:'Façade',toit:'Toiture – couverture',comb:'Combles',
+ ssd:'Sous-sol – dégagements',cave:'Caves',om:'Local OM',velo:'Local vélos',sech:'Séchoir',chf:'Chaufferie / sous-station',tech:'Locaux techniques',
+ hall:"Hall d'entrée",esc:'Escalier et paliers',coul:'Couloirs',gaine:'Gaines techniques',asc:'Ascenseur',vo:'Vide-ordures',log:'Logement',aut:'Autre lieu'};
+const SECS=[['commun',"Commun à l'opération"],['env','Enveloppe'],['ss','Sous-sol'],['pc','Parties communes'],['priv','Logements visités'],['aut','Autres lieux']];
+const LSEC={acc:'commun',annexe:'commun',pied:'env',fac:'env',toit:'env',comb:'env',ssd:'ss',cave:'ss',om:'ss',velo:'ss',sech:'ss',chf:'ss',tech:'ss',hall:'pc',esc:'pc',coul:'pc',gaine:'pc',asc:'pc',vo:'pc',log:'priv',aut:'aut'};
+const LORD=Object.keys(LT);
+const NIVT=['esc','coul','gaine','log'];
+const SSLOC=['cave','om','velo','sech','chf','tech'];
 // [id, lot, libellé, zones, requis, constats ('!' = désordre), champs]
 const SUJ=[
  ['st_gen','structure','Structure porteuse','fac ss cage',1,['Béton','Maçonnerie','!Fissure','!Éclat / fer apparent']],
@@ -183,7 +189,36 @@ const SUJ=[
  ['in_cs','incendie','Colonne sèche','cage ext',0,['Présente','Absente','Sans objet']],
  ['in_acc','incendie','Accès pompiers','ext',1,['Voie échelle','Voie engins','!Accès difficile']],
  ['in_igh','incendie','Réglementation IMH / IGH','ext',0,['Non concerné','IMH','IGH']],
+ ['ci_murs','circulations','Murs','hall esc coul',0,['Peinture','Enduit','Faïence','!Peinture dégradée','!Fissure','!Humidité','!Salissures']],
+ ['ci_plaf','circulations','Plafond','hall esc coul',0,['Peinture','Dalles','!Peinture dégradée','!Fissure',"!Traces d'infiltration"]],
+ ['ci_sol','circulations','Sol','hall esc coul',0,['Vinyle','Carrelage','Pierre','Moquette','!Usure','!Décollement','!Fissure']],
+ ['ca_murs','caves','Murs','ssd cave',0,['Béton brut','Parpaings','Briques','!Fissure','!Humidité','!Salpêtre']],
+ ['ca_plaf','caves','Plafond','ssd cave',0,['Béton brut','Flocage','Isolant','!Fissure','!Fer apparent','!Infiltration']],
+ ['ca_sol','caves','Sol','ssd cave',0,['Béton','Terre battue','!Fissure','!Humidité']],
+ ['lo_murs','locaux','Murs','om velo sech annexe tech',0,['Béton brut','Briques','Peinture','!Fissure','!Humidité','!Dégradés']],
+ ['lo_sol','locaux','Sol','om velo sech annexe tech',0,['Béton','Carrelage','!Dégradé','!Humidité']],
+ ['to_deb','toiture','Débords / sous-faces','toit fac',0,['Lambris peint','Béton','!Sous-face dégradée','!Peinture écaillée']],
+ ['as_cab','ascenseur','Cabine','asc',0,['Conforme','!Usure revêtements','!Éclairage HS','!Arrêt mal positionné']],
+ ['as_mach','ascenseur','Machinerie','asc',0,['Local machinerie','Sans local (MRL)','!Accès difficile','!Vétuste']],
+ ['as_port','ascenseur','Portes palières','asc',0,['Automatiques','Battantes','!Dégradées']],
+ ['as_conf','ascenseur','Mise en conformité','asc',1,['Travaux réalisés','!Mise en conformité à prévoir','Non renseigné']],
+ ['as_ct','ascenseur','Contrat / contrôle technique','asc',1,['Contrat en cours','Contrôle technique à jour','!Contrôle dépassé']],
 ].map(([id,lot,l,z,req,c,f])=>({id,lot,l,z:z.split(' '),req:!!req,c,f:f||[]}));
+// anciens codes de zone -> nouveaux types de lieux
+const ZOLD={ext:['pied','acc'],fac:['fac'],toit:['toit','comb'],ss:['ssd','cave','tech'],loc:['om','velo','sech','annexe'],chf:['chf'],cage:['hall','esc','coul','gaine'],log:['log']};
+const ZOV={to_couv:['toit'],to_charp:['comb','toit'],to_isol:['comb'],to_ep:['toit','fac','pied'],ea_cpt:['tech','ssd'],ea_van:['tech','ssd','esc','gaine'],
+ el_tab:['tech','ssd','hall'],el_col:['gaine','esc','coul'],el_cpt:['gaine','esc','coul','log','tech'],ga_liv:['pied','fac','tech'],ga_col:['gaine','esc','log','tech'],
+ ch_chf:['chf'],lo_om:['om','annexe'],lo_vo:['vo'],in_desf:['esc','coul'],in_plan:['hall','esc'],in_ext:['ssd','esc','hall','om','tech','chf'],in_fam:['acc'],in_acc:['acc'],
+ ci_ve:['acc','ssd'],ci_bal:['hall'],ci_acc:['hall','acc'],fe_porte:['esc','coul','log'],ci_vit:['esc','hall','coul'],ci_gc:['esc'],el_liv:['pied','fac','tech'],
+ ev_ep:['pied','acc'],fa_can:['pied'],fa_soub:['fac','pied'],ev_coll:['ssd','tech','pied'],ev_pied:['ssd','cave','tech','pied'],lo_cont:['om','annexe'],
+ ca_usage:['ssd'],ca_acces:['ssd'],st_fond:['ssd','pied'],ve_vmc:['log','comb','toit'],ve_cond:['log','comb','toit'],in_cs:['esc','acc'],in_igh:['acc'],
+ in_risk:['ssd','om','chf','tech','velo'],lo_velo:['velo','sech'],ca_infil:['ssd','cave','om','velo','sech','tech'],ci_rev:['hall','esc','coul'],ci_therm:['hall','esc','coul'],
+ ci_risk:['hall','esc','coul','ssd'],st_gen:['fac','ssd','esc'],st_pl:['ssd','esc','log'],st_ref:['ssd','esc','log'],el_ecl:['hall','esc','coul','ssd','acc'],
+ el_secu:['tech','ssd','hall'],ga_det:['pied','tech','gaine'],ga_vg:['gaine','esc'],ga_cpt:['gaine','esc','log','pied'],ea_trav:['gaine','esc','ssd','log'],
+ ev_dn:['ssd','gaine','tech'],ev_gaine:['gaine','esc','log'],ev_chute:['ssd','gaine','log','esc'],ea_div:['log','gaine','esc'],ea_dist:['ssd','gaine','log'],
+ ch_prod:['log','chf'],ch_ecs:['log','chf'],ch_reg:['chf','log'],ch_cpt:['chf','log','gaine'],fe_men:['fac','log','esc','hall','ssd'],in_baes:['esc','hall','ssd'],
+ in_cf:['ssd','esc','coul'],ca_cloi:['cave'],ca_ecl:['ssd','cave'],ca_vent:['ssd','cave'],ca_isol:['ssd','cave']};
+SUJ.forEach(s=>{s.z=ZOV[s.id]||[...new Set(s.z.flatMap(t=>ZOLD[t]||[t]))]});
 const SJ=Object.fromEntries(SUJ.map(s=>[s.id,s]));
 const SYN=[
  ['construction','Date de construction / permis de construire'],['ravalement','Date et nature du dernier ravalement'],
@@ -194,11 +229,11 @@ const SYN=[
  ['ct_vmc','Contrat d\'entretien VMC'],['ct_chauf','Contrat d\'entretien chaufferie / chaudières'],
  ['ct_incendie','Contrat sécurité incendie (extincteurs, désenfumage) et date du dernier contrôle'],
  ['ct_vo','Vide-ordures / colonne sèche : contrôles quinquennaux'],['ct_eau','Contrat d\'entretien eau / compteurs'],
- ['plans','Plans du bâtiment disponibles']
+ ['plans','Plans du bâtiment disponibles'],['ct_asc','Ascenseur : contrat d\'entretien et date du dernier contrôle technique quinquennal']
 ].map(([id,l])=>({id,l}));
 const SYNST={dem:['À demander','t-bad'],env:['Demandé','t-warn'],recu:['Reçu','t-ok'],so:['Sans objet','']};
-const OPF=[['num','N° affaire'],['nom','Nom de l\'opération'],['adr','Adresse'],['bat','Bâtiment'],['syndic','Syndic (cabinet)'],
- ['annee','Année de construction'],['niveaux','Niveaux (ex. R+3+C, 1 sous-sol)'],['logements','Nombre de logements'],['batiments','Nombre de bâtiments'],['parcelle','Surface de la parcelle (m²)']];
+const OPF=[['num','N° affaire'],['nom','Nom de l\'opération'],['adr','Adresse'],['syndic','Syndic (cabinet)'],
+ ['annee','Année de construction'],['logements','Nombre de logements (copropriété)'],['parcelle','Surface de la parcelle (m²)']];
 const PRIO=['Urgent','Court terme','Moyen terme','Long terme'];
 const STAT={absent:['Absent','t-info'],inacc:['Inaccessible','t-warn'],syndic:['À demander au syndic','t-info'],so:['Sans objet','']};
 
@@ -233,23 +268,80 @@ const isDz=c=>c.startsWith('!');
 const cl=c=>c.replace(/^!/,'');
 const obNum=o=>obsOf(o.op).indexOf(o)+1;
 const hasDz=o=>o.sujet&&(o.cons||[]).some(isDz);
-function coverage(opId){
- const os=obsOf(opId);
+const opTitle=o=>[o.num,o.nom].filter(Boolean).join(' · ');
+const bats=opId=>(S.ops.find(o=>o.id===opId)||{}).bats||[];
+const batOf=(opId,id)=>bats(opId).find(b=>b.id===id);
+const zLab=z=>z?(z.lab||z.n):'';
+function zPath(z){if(!z)return '';const b=z.bat?batOf(z.op,z.bat):null;return [b?b.nom:'Commun',z.cage?'Cage '+z.cage:null,z.n].filter(Boolean).join(' › ')}
+function orderedZones(opId){
+ const bi=id=>id?bats(opId).findIndex(b=>b.id===id):-1;const si=t=>SECS.findIndex(x=>x[0]===LSEC[t]);
+ return zonesOf(opId).slice().sort((a,b)=>bi(a.bat)-bi(b.bat)||si(a.t)-si(b.t)||String(a.cage||'').localeCompare(String(b.cage||''))||LORD.indexOf(a.t)-LORD.indexOf(b.t)||(a.ord||0)-(b.ord||0)||a.n.localeCompare(b.n,'fr',{numeric:true}));
+}
+const ckey=(opId,batId,sid)=>opId+'|'+(batId||'')+'|'+sid;
+const sugFor=z=>SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t)));
+function coverage(opId,batId){
+ const zs=zonesOf(opId).filter(z=>!z.bat||!batId||z.bat===batId);
+ const zids=new Set(zs.map(z=>z.id));const types=new Set(zs.map(z=>z.t));
+ const os=obsOf(opId).filter(x=>zids.has(x.zone));
  return LOTS.map(l=>{
-  const pts=SUJ.filter(s=>s.lot===l.id&&s.req).map(s=>{
-   const n=os.filter(o=>o.sujet===s.id).length;
-   const st=n?'ok':(S.checks[opId+'|'+s.id]||null);
-   return {s,n,st};
-  });
-  const done=pts.filter(p=>p.st).length;
-  return {l,pts,done,tot:pts.length};
- });
+  const rel=SUJ.filter(s=>s.lot===l.id&&s.z.some(t=>types.has(t)));
+  if(!rel.length&&!os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id))return null;
+  const pts=rel.filter(s=>s.req).map(s=>{const n=os.filter(o=>o.sujet===s.id).length;const st=n?'ok':(S.checks[ckey(opId,batId,s.id)]||null);return {s,n,st}});
+  return {l,pts,done:pts.filter(p=>p.st).length,tot:pts.length,os};
+ }).filter(Boolean);
+}
+function covSum(opId){let d=0,t=0;for(const b of bats(opId)){for(const c of coverage(opId,b.id)){d+=c.done;t+=c.tot}}return t?Math.round(d/t*100):0}
+const curBat=()=>{const z=zone(U.zone);return (z&&z.bat)||U.cbat||(bats(U.op)[0]||{}).id};
+function genBat(o,nom,c){
+ const b={id:uid(),nom,cfg:c};(o.bats=o.bats||[]).push(b);
+ const L=(t,n,x={})=>S.zones.push({id:uid(),op:o.id,bat:b.id,t,n,fin:null,...x});
+ L('pied',LT.pied);for(let i=1;i<=c.facs;i++)L('fac','Façade '+i,{ord:i});
+ L('toit',LT.toit);if(c.comb)L('comb',LT.comb);
+ if(c.ss){L('ssd',LT.ssd);for(const t of SSLOC)if(c.ssLoc.includes(t))L(t,LT[t])}
+ for(const k of c.cages){for(const t of ['hall','esc','coul','gaine'])L(t,LT[t],{cage:k});if(c.asc)L('asc',LT.asc,{cage:k});if(c.vo)L('vo',LT.vo,{cage:k})}
+ return b;
 }
 function newOp(f){
- const o={id:uid(),created:Date.now()};OPF.forEach(([k])=>o[k]=(f[k]||'').trim());
+ const o={id:uid(),created:Date.now(),v:2,bats:[]};OPF.forEach(([k])=>o[k]=String(f[k]||'').trim());
  S.ops.unshift(o);
- DEFZ.forEach(([t,n])=>S.zones.push({id:uid(),op:o.id,t,n,fin:null}));
+ S.zones.push({id:uid(),op:o.id,bat:null,t:'acc',n:LT.acc,fin:null},{id:uid(),op:o.id,bat:null,t:'annexe',n:LT.annexe,fin:null});
+ const nb=Math.max(1,Math.min(40,parseInt(f.nb)||1));
+ const noms=String(f.noms||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const cfg={cages:(String(f.cages||'A').split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean)),niv:Math.max(0,parseInt(f.niv)||0),comb:!!f.comb,ss:!!f.ss,ssLoc:f.ssLoc||[],asc:!!f.asc,vo:!!f.vo,facs:Math.max(0,Math.min(12,parseInt(f.facs)||4))};
+ if(!cfg.cages.length)cfg.cages=['A'];
+ for(let i=0;i<nb;i++)genBat(o,noms[i]||('BAT '+(i+1)),JSON.parse(JSON.stringify(cfg)));
  save();return o;
+}
+function dupBat(o,src,nom,copyDesc){
+ const b={id:uid(),nom,cfg:JSON.parse(JSON.stringify(src.cfg||{}))};o.bats.push(b);
+ const map={};
+ for(const z of S.zones.filter(z=>z.op===o.id&&z.bat===src.id&&z.t!=='log')){const n={...z,id:uid(),bat:b.id,fin:null};map[z.id]=n.id;S.zones.push(n)}
+ let n=0;
+ if(copyDesc)for(const x of S.obs.filter(x=>map[x.zone]&&x.sujet)){
+  const cons=(x.cons||[]).filter(c=>!isDz(c));if(!cons.length&&!Object.keys(x.val||{}).length)continue;
+  S.obs.push({id:uid(),op:o.id,zone:map[x.zone],t:Date.now()+n,photos:[],sujet:x.sujet,cons,val:{...x.val},prio:null,port:x.port,note:'',audio:null,niv:x.niv||null,src:src.nom});n++;
+ }
+ save();return [b,n];
+}
+const MAPT={ext:'acc',ss:'ssd',cage:'esc'};
+function migrate(){
+ let ch=false;
+ for(const o of S.ops){
+  if(o.v===2&&o.bats)continue;
+  const b={id:uid(),nom:o.bat||'BAT 1',cfg:{cages:[],niv:3,comb:false,ss:false,ssLoc:[],asc:false,vo:false,facs:0}};
+  o.bats=o.bats||[];if(!o.bats.length)o.bats.push(b);const bid=o.bats[0].id;
+  for(const z of S.zones.filter(z=>z.op===o.id&&z.bat===undefined)){
+   let t=MAPT[z.t]||z.t;
+   if(z.t==='loc')t=/om|ordure|poubelle/i.test(z.n)?'om':/v[ée]lo/i.test(z.n)?'velo':/s[ée]choir/i.test(z.n)?'sech':'tech';
+   if(!LT[t])t='aut';
+   z.t=t;z.bat=t==='acc'?null:bid;
+   if(z.t==='esc'&&!z.cage){const m=z.n.match(/cage\s*([\w-]+)/i);z.cage=m?m[1].toUpperCase():z.n}
+   if(t==='fac')o.bats[0].cfg.facs++;if(t==='esc'&&!o.bats[0].cfg.cages.includes(z.cage))o.bats[0].cfg.cages.push(z.cage);
+  }
+  for(const k of Object.keys(S.checks)){const p=k.split('|');if(p[0]===o.id&&p.length===2){S.checks[ckey(o.id,bid,p[1])]=S.checks[k];delete S.checks[k]}}
+  o.v=2;ch=true;
+ }
+ return ch;
 }
 function delObs(o){(o.photos||[]).forEach(p=>ddel('blobs',p));if(o.audio)ddel('blobs',o.audio);S.obs=S.obs.filter(x=>x!==o);save()}
 function cleanEmpty(){const o=ob();if(o&&!o.sujet&&!(o.photos||[]).length&&!o.note&&!o.audio)delObs(o)}
@@ -274,7 +366,7 @@ $('#cam').addEventListener('change',async e=>{
  if(camMode==='add'&&ob()){ob().photos.push(pid)}
  else{
   const z=zone(U.zone);
-  const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[pid],sujet:null,cons:[],val:{},prio:null,port:z&&z.t==='log'?'priv':'comm',note:'',audio:null};
+  const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[pid],sujet:null,cons:[],val:{},prio:null,port:z&&z.t==='log'?'priv':'comm',note:'',audio:null,niv:z&&NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};
   S.obs.push(o);U.ob=o.id;U.view='fiche';U.showAll=false;
   if(aiOn()&&CFG.auto&&navigator.onLine){save();render();runAI(o.id,false);return}
  }
@@ -296,42 +388,64 @@ function vHome(){
  <div class="main">
   ${f?`<form class="box" data-form="newop">
    <div class="h">Nouvelle opération</div>
-   <input class="in" name="num" placeholder="N° affaire (ex. 25394)" value="${esc(f.num||'')}">
-   <input class="in" name="nom" placeholder="Nom (ex. 24 Jardy)" required value="${esc(f.nom||'')}">
-   <input class="in" name="adr" placeholder="Adresse" value="${esc(f.adr||'')}">
-   <input class="in" name="bat" placeholder="Bâtiment (ex. BAT 3)" value="${esc(f.bat||'')}">
-   <details><summary class="mut" style="min-height:40px;display:flex;align-items:center">Descriptif du bâtiment (modifiable plus tard)</summary>
+   <input class="in" name="num" placeholder="N° affaire (ex. 25394)">
+   <input class="in" name="nom" placeholder="Nom (ex. 24 Jardy)" required>
+   <input class="in" name="adr" placeholder="Adresse">
+   <input class="in" name="syndic" placeholder="Syndic (cabinet)">
+   <div class="sec">Bâtiments</div>
+   <div class="fld"><label for="w_nb">Nombre de bâtiments</label><input id="w_nb" class="in num" name="nb" type="number" min="1" max="40" value="1"></div>
+   <input class="in" name="noms" placeholder="Noms (BAT 1, BAT 2… automatique si vide)">
+   <div class="mut">Les bâtiments sont créés à l'identique. Tu ajustes ensuite lieu par lieu.</div>
+   <div class="fld"><label for="w_cages">Cages (lettres)</label><input id="w_cages" class="in" style="width:140px" name="cages" value="A"></div>
+   <div class="fld"><label for="w_niv">Étages (R+…)</label><input id="w_niv" class="in num" name="niv" type="number" min="0" max="60" value="3"></div>
+   <div class="fld"><label for="w_facs">Nombre de façades</label><input id="w_facs" class="in num" name="facs" type="number" min="0" max="12" value="4"></div>
+   <div class="pills">
+    <label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="comb"> Combles accessibles</label>
+    <label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="asc"> Ascenseur</label>
+    <label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="vo"> Vide-ordures</label>
+    <label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="ss" checked> Sous-sol</label>
+   </div>
+   <div class="mut">Locaux du sous-sol</div>
+   <div class="pills">${SSLOC.map(t=>`<label class="chip" style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="ssLoc" value="${t}" ${['cave','om','velo','tech'].includes(t)?'checked':''}> ${esc(LT[t])}</label>`).join('')}</div>
+   <details><summary class="mut" style="min-height:40px;display:flex;align-items:center">Descriptif (modifiable plus tard)</summary>
    <div style="display:flex;flex-direction:column;gap:8px">${OPF.slice(4).map(([k,l])=>`<input class="in" name="${k}" placeholder="${esc(l)}">`).join('')}</div></details>
    <div class="row"><button type="button" class="btn" data-act="cancelop">Annuler</button><button class="btn pri">Créer</button></div>
   </form>`:`<button class="btn dark" data-act="newop" style="flex:0 0 auto">+ Nouvelle opération</button>`}
-  ${S.ops.map(o=>{const n=obsOf(o.id).length;const c=coverage(o.id);const ok=c.filter(x=>x.done===x.tot).length;
+  ${S.ops.map(o=>{const n=obsOf(o.id).length;const nb=(o.bats||[]).length;
    return `<button class="card" data-act="openop" data-id="${o.id}"><div style="flex:1;display:flex;flex-direction:column;gap:2px">
-   <div class="h">${esc([o.num,o.nom,o.bat].filter(Boolean).join(' · '))}</div>
-   <div class="mut">${esc(o.adr||'')}</div><div class="mut">${n} observation${n>1?'s':''} · ${ok}/${LOTS.length} lots complets</div></div></button>`}).join('')}
+   <div class="h">${esc(opTitle(o))}</div>
+   <div class="mut">${esc(o.adr||'')}</div><div class="mut">${nb} bâtiment${nb>1?'s':''} · ${n} observation${n>1?'s':''} · couverture ${covSum(o.id)} %</div></div></button>`}).join('')}
   ${!S.ops.length&&!f?'<div class="empty">Aucune opération. Crée la première pour commencer la visite.</div>':''}
  </div>`;
 }
 
+function pillGroups(list,sel,act){
+ return LOTS.map(l=>{const g=list.filter(s=>s.lot===l.id);if(!g.length)return '';
+  return `<div class="mut" style="flex-basis:100%;margin-top:4px">${esc(l.n)}</div>`+g.map(q=>`<button class="pill ${q.id===sel?'on':''}" data-act="${act}" data-s="${q.id}">${esc(q.l)}</button>`).join('')}).join('');
+}
 function vVisite(){
  const o=op(),z=zone(U.zone);const os=obsOf(o.id);
  const inz=os.filter(x=>x.zone===U.zone);
  const todo=os.filter(x=>!x.sujet).length;
- const cov=coverage(o.id);const ok=cov.filter(x=>x.done===x.tot).length;
- const sug=SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t)));
+ const cb=curBat();const cov=coverage(o.id,cb);const ok=cov.filter(x=>x.done===x.tot).length;
+ const b=z&&z.bat?batOf(o.id,z.bat):null;
  return `<div class="top">
   <div class="row"><button class="back" data-act="home">${IC.back}Opérations</button><div class="sp"></div><button class="back" style="font-size:13px;color:#A1A1AA" data-act="compte">${syncLabel()}</button><button class="btn ghost" style="flex:0 0 auto" data-act="cov">Couverture</button></div>
-  <div class="row"><div class="small sp">${esc([o.num,o.nom,o.bat].filter(Boolean).join(' · '))}</div><button class="btn ghost" style="flex:0 0 auto;min-height:36px;font-size:13px" data-act="info">Fiche op. / syndic${synTodo(o.id)?' ('+synTodo(o.id)+')':''}</button></div>
-  <button class="zonebtn" data-act="zones"><span style="display:flex;flex-direction:column;gap:2px"><span class="small">Zone active</span><span style="font-size:19px;font-weight:700">${z?esc(z.n):'Choisir une zone'}</span>${z?`<span class="small">${ZT[z.t]}</span>`:''}</span>${IC.chev}</button>
+  <div class="row"><div class="small sp">${esc(opTitle(o))}</div><button class="btn ghost" style="flex:0 0 auto;min-height:36px;font-size:13px" data-act="info">Fiche op. / syndic${synTodo(o.id)?' ('+synTodo(o.id)+')':''}</button></div>
+  <button class="zonebtn" data-act="zones"><span style="display:flex;flex-direction:column;gap:2px">
+   <span class="small">${z?esc([b?b.nom:"Commun à l'opération",z.cage?'Cage '+z.cage:null].filter(Boolean).join(' › ')):'Lieu'}</span>
+   <span style="font-size:19px;font-weight:700">${z?esc(z.n):'Choisir un lieu'}</span></span>${IC.chev}</button>
+  <div class="row"><button class="btn ghost" data-act="prevz" aria-label="Lieu précédent" style="flex:0 0 64px">◀</button><button class="btn ghost" data-act="nextz">Lieu suivant ▶</button></div>
  </div>
  <div class="main">
-  <div class="row"><div class="h">Dans cette zone</div><div class="sp"></div><div class="mut">${inz.length} obs.</div></div>
-  ${inz.length?inz.slice().reverse().map(cardObs).join(''):'<div class="empty">Aucune observation ici. Prends une photo ou choisis un sujet ci-dessous.</div>'}
-  ${z?`<div class="sec">Sujets pour « ${esc(ZT[z.t])} » — sans photo</div><div class="pills">${sug.map(s=>`<button class="pill" data-act="quick" data-s="${s.id}">${esc(s.l)}</button>`).join('')}</div>`:''}
+  <div class="row"><div class="h">Dans ce lieu</div><div class="sp"></div><div class="mut">${inz.length} obs.</div></div>
+  ${inz.length?inz.slice().reverse().map(cardObs).join(''):'<div class="empty">Aucune observation ici. Prends une photo ou choisis un élément ci-dessous.</div>'}
+  ${z?`<div class="sec">Éléments — sans photo</div><div class="pills">${pillGroups(sugFor(z),null,'quick')}</div>`:''}
  </div>
  <div class="bar">
   <button class="sq" data-act="todo">${todo}<span>à classer</span></button>
   <button class="cam" data-act="shoot" aria-label="Prendre une photo" ${z?'':'disabled'}>${IC.cam}</button>
-  <button class="sq" data-act="cov">${ok}/${LOTS.length}<span>lots</span></button>
+  <button class="sq" data-act="cov">${ok}/${cov.length}<span>lots ${esc((batOf(o.id,cb)||{}).nom||'')}</span></button>
  </div>`;
 }
 function cardObs(x){
@@ -341,7 +455,7 @@ function cardObs(x){
  return `<button class="card ${!s?'todo':dz.length?'alert':''}" data-act="openob" data-id="${x.id}">
   ${x.photos.length?`<img class="thumb" data-p="${x.photos[0]}" alt="">`:'<div class="thumb">sans photo</div>'}
   <div style="flex:1;display:flex;flex-direction:column;gap:4px">
-   <div class="row" style="flex-wrap:wrap;gap:6px">${s?`<span class="tag t-lot">${esc(LOTN[s.lot])}</span>`:'<span class="tag">À classer</span>'}${x.port==='priv'?'<span class="tag">Privatif</span>':''}${x.prio?`<span class="tag t-bad">${esc(x.prio)}</span>`:''}${x.photos.length>1?`<span class="tag">${x.photos.length} photos</span>`:''}${x.iaCheck?'<span class="tag t-ai">IA · à vérifier</span>':''}${AIBUSY.has(x.id)?'<span class="tag t-ai">Analyse IA…</span>':''}</div>
+   <div class="row" style="flex-wrap:wrap;gap:6px">${s?`<span class="tag t-lot">${esc(LOTN[s.lot])}</span>`:'<span class="tag">À classer</span>'}${x.port==='priv'?'<span class="tag">Privatif</span>':''}${x.prio?`<span class="tag t-bad">${esc(x.prio)}</span>`:''}${x.niv?`<span class="tag">${esc(x.niv)}</span>`:''}${x.src?`<span class="tag">copie ${esc(x.src)}</span>`:''}${x.photos.length>1?`<span class="tag">${x.photos.length} photos</span>`:''}${x.iaCheck?'<span class="tag t-ai">IA · à vérifier</span>':''}${AIBUSY.has(x.id)?'<span class="tag t-ai">Analyse IA…</span>':''}</div>
    <div class="h">${s?esc(s.l):'Photo non classée'} <span class="mut">#${obNum(x)}</span></div>
    ${dz.length?`<div style="font-size:13px;color:var(--bad);font-weight:600">${esc(dz.join(' · '))}</div>`:''}
    ${sub?`<div class="mut">${esc(sub)}</div>`:''}
@@ -353,15 +467,15 @@ function cardObs(x){
 function vFiche(){
  const x=ob();if(!x){U.view='visite';return vVisite()}
  const z=zone(x.zone);const s=SJ[x.sujet];
- const zs=zonesOf(x.op);
- const sug=SUJ.filter(q=>z&&(z.t==='aut'||q.z.includes(z.t)));
+ const zs=orderedZones(x.op);
+ const sug=sugFor(z);
  const list=U.showAll?null:sug;
- const pills=list?list.map(q=>`<button class="pill ${q.id===x.sujet?'on':''}" data-act="suj" data-s="${q.id}">${esc(q.l)}</button>`).join('')
-  +`<button class="pill dash" data-act="all">Autre lot…</button>`:'';
+ const pills=list?pillGroups(list,x.sujet,'suj')+`<button class="pill dash" data-act="all" style="margin-top:6px">Autre élément…</button>`:'';
+ const bz=z&&z.bat?batOf(x.op,z.bat):null;const nivs=z&&NIVT.includes(z.t)&&z.t!=='log'?['SS','RDC',...Array.from({length:((bz&&bz.cfg&&bz.cfg.niv)||3)},(_,i)=>'R+'+(i+1))]:null;
  const all=U.showAll?LOTS.map(l=>`<div class="sec">${esc(l.n)}</div><div class="pills">${SUJ.filter(q=>q.lot===l.id).map(q=>`<button class="pill ${q.id===x.sujet?'on':''}" data-act="suj" data-s="${q.id}">${esc(q.l)}</button>`).join('')}</div>`).join('')+`<button class="pill dash" data-act="all">Réduire</button>`:'';
  const sujAbove=s&&list&&!list.includes(s)?`<div class="pills"><button class="pill on">${esc(s.l)} · ${esc(LOTN[s.lot])}</button></div>`:'';
  return `<div class="top" style="padding-bottom:10px">
-  <div class="row"><button class="back" data-act="closefiche">${IC.back}${U.ret==='cov'?'Couverture':esc(z?z.n:'')}</button><div class="sp"></div><span class="small">Obs. #${obNum(x)}</span></div>
+  <div class="row"><button class="back" data-act="closefiche">${IC.back}${U.ret==='cov'?'Couverture':esc(z?(z.cage?'Cage '+z.cage+' › ':'')+z.n:'')}</button><div class="sp"></div><span class="small">Obs. #${obNum(x)}</span></div>
  </div>
  <div class="photos">
   ${x.photos.map((p,i)=>`<div class="ph"><img data-p="${p}" alt="Photo ${i+1}"><button data-act="rmph" data-i="${i}" aria-label="Retirer la photo">×</button></div>`).join('')}
@@ -371,7 +485,8 @@ function vFiche(){
   ${aiOn()?(AIBUSY.has(x.id)?`<div class="aib"><div class="h">Analyse IA en cours…</div><div class="mut">Tu peux continuer, le classement s'appliquera s'il n'y a pas de sujet choisi.</div></div>`
    :x.iaCheck?`<div class="aib"><div class="row"><span class="h sp">Classé par l'IA${x.iaConf!=null?' · confiance '+Math.round(x.iaConf*100)+' %':''}</span></div>${x.aiDesc?`<div style="font-size:14px">${esc(x.aiDesc)}</div>`:''}<div class="row"><button class="btn ai" data-act="iaok">Valider</button><button class="btn" data-act="iarun">Relancer</button></div></div>`
    :`<button class="btn ai" data-act="iarun" ${x.photos.length||x.note?'':'disabled'}>✨ Analyser avec l'IA</button>${x.aiErr?`<div class="mut" style="color:var(--bad)">${esc(x.aiErr)}</div>`:''}`):''}
-  <div class="sec">Sujet</div>
+  ${nivs?`<div class="sec">Niveau</div><div class="pills">${nivs.map(n=>`<button class="chip ${x.niv===n?'on':''}" data-act="niv" data-n="${n}">${n}</button>`).join('')}</div>`:''}
+  <div class="sec">Élément</div>
   ${sujAbove}<div class="pills">${pills}</div>${all}
   ${s?`<div class="box">
    <div class="row" style="gap:6px"><span class="tag t-lot">${esc(LOTN[s.lot])}</span><span class="h">${esc(s.l)}</span></div>
@@ -382,7 +497,7 @@ function vFiche(){
    <div class="pills">${s.c.map(c=>`<button class="chip ${isDz(c)?'dz':''} ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>
    ${hasDz(x)?`<div class="mut">Priorité</div><div class="seg">${PRIO.map(p=>`<button class="${x.prio===p?'on':''}" data-act="prio" data-p="${p}">${p}</button>`).join('')}</div>`:''}
    <div class="seg"><button class="${x.port==='comm'?'on':''}" data-act="port" data-p="comm">Parties communes</button><button class="${x.port==='priv'?'on':''}" data-act="port" data-p="priv">Privatif</button></div>
-  </div>`:'<div class="mut">Sans sujet, l\'observation reste « à classer ». Tu pourras la ranger plus tard.</div>'}
+  </div>`:'<div class="mut">Sans élément, l\'observation reste « à classer ». Tu pourras la ranger plus tard.</div>'}
   <div class="sec">Note (facultatif)</div>
   <textarea class="in" data-note placeholder="Précision, localisation…">${esc(x.note||'')}</textarea>
   <div class="row">
@@ -390,8 +505,8 @@ function vFiche(){
    ${U.rec?`<button class="btn rec" data-act="recstop">■ Arrêter l'enregistrement</button>`:`<button class="btn" data-act="rec">${IC.mic}${x.audio?'Réenregistrer':'Note vocale'}</button>`}
   </div>
   ${x.audio?`<div class="row"><audio controls data-a="${x.audio}"></audio><button class="ic" data-act="rmaudio" aria-label="Supprimer la note vocale">×</button></div>`:''}
-  <label class="mut" for="mvz">Zone de l'observation</label>
-  <select id="mvz" class="in" data-mvz>${zs.map(q=>`<option value="${q.id}" ${q.id===x.zone?'selected':''}>${esc(q.n)}</option>`).join('')}</select>
+  <label class="mut" for="mvz">Lieu de l'observation</label>
+  <select id="mvz" class="in" data-mvz>${zs.map(q=>`<option value="${q.id}" ${q.id===x.zone?'selected':''}>${esc(zPath(q))}</option>`).join('')}</select>
  </div>
  <div class="bar">
   <button class="btn danger" data-act="delob" aria-label="Supprimer l'observation">Suppr.</button>
@@ -403,23 +518,25 @@ function vFiche(){
 function vTodo(){
  const os=obsOf(U.op).filter(x=>!x.sujet);
  return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button></div><div class="ttl">${os.length} observation${os.length>1?'s':''} à classer</div></div>
- <div class="main">${aiOn()&&os.length?`<button class="btn ai" data-act="iaall" style="flex:0 0 auto" ${U.batch?'disabled':''}>${U.batch?'Classement IA… '+U.batch:'✨ Classer tout avec l\'IA ('+os.length+')'}</button><div class="mut">Les observations classées par l'IA restent marquées « à vérifier » jusqu'à validation.</div>`:''}${os.length?os.map(x=>`<div class="mut">${esc(zone(x.zone)?.n||'')}</div>`+cardObs(x)).join(''):'<div class="empty">Tout est classé.</div>'}</div>`;
+ <div class="main">${aiOn()&&os.length?`<button class="btn ai" data-act="iaall" style="flex:0 0 auto" ${U.batch?'disabled':''}>${U.batch?'Classement IA… '+U.batch:'✨ Classer tout avec l\'IA ('+os.length+')'}</button><div class="mut">Les observations classées par l'IA restent marquées « à vérifier » jusqu'à validation.</div>`:''}${os.length?os.map(x=>`<div class="mut">${esc(zPath(zone(x.zone)))}</div>`+cardObs(x)).join(''):'<div class="empty">Tout est classé.</div>'}</div>`;
 }
 
 function vCov(){
- const o=op();const cov=coverage(o.id);const ok=cov.filter(x=>x.done===x.tot).length;const os=obsOf(o.id);
+ const o=op();const bs=bats(o.id);if(!U.cbat||!batOf(o.id,U.cbat))U.cbat=curBat();
+ const cov=coverage(o.id,U.cbat);const ok=cov.filter(x=>x.done===x.tot).length;const os=cov.length?cov[0].os:[];
  return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button></div>
-  <div class="small">Couverture par lot · toutes zones</div><div class="ttl">${ok} lots complets sur ${LOTS.length}</div></div>
+  <div class="small">Couverture par chapitre · ${esc((batOf(o.id,U.cbat)||{}).nom||'')} + communs</div><div class="ttl">${ok} chapitres complets sur ${cov.length}</div>
+  ${bs.length>1?`<div class="pills">${bs.map(b=>{const c=coverage(o.id,b.id);const d=c.reduce((a,x)=>a+x.done,0),t=c.reduce((a,x)=>a+x.tot,0);return `<button class="chip ${b.id===U.cbat?'on':''}" style="${b.id===U.cbat?'':'background:transparent;color:#E4E4E7;border-color:#3F3F46'}" data-act="cbat" data-b="${b.id}">${esc(b.nom)} · ${t?Math.round(d/t*100):0} %</button>`}).join('')}</div>`:''}</div>
  <div class="main">
   ${cov.map(c=>{const p=c.tot?Math.round(c.done/c.tot*100):100;const col=p===100?'#16A34A':p>=50?'#F59E0B':'#DC2626';const open=U.lot===c.l.id;
-   const extra=SUJ.filter(s=>s.lot===c.l.id&&!s.req).map(s=>[s,os.filter(x=>x.sujet===s.id).length]).filter(a=>a[1]);
+   const types=new Set(zonesOf(o.id).filter(z=>!z.bat||z.bat===U.cbat).map(z=>z.t));
    return `<div class="lotrow"><button data-act="lot" data-l="${c.l.id}" class="row" style="background:none;border:none;padding:0;min-height:36px;text-align:left">
     <span class="sp" style="font-weight:${open?700:500}">${esc(c.l.n)}</span><span class="prog"><i style="width:${p}%;background:${col}"></i></span><span style="width:38px;text-align:right;font-weight:600;font-size:14px">${c.done}/${c.tot}</span></button>
-    ${open?SUJ.filter(q=>q.lot===c.l.id).sort((a,b)=>b.req-a.req).map(q=>{const pt=c.pts.find(p=>p.s.id===q.id);const lst=os.filter(x=>x.sujet===q.id);
+    ${open?SUJ.filter(q=>q.lot===c.l.id&&q.z.some(t=>types.has(t))).sort((a,b)=>b.req-a.req).map(q=>{const pt=c.pts.find(p=>p.s.id===q.id);const lst=c.os.filter(x=>x.sujet===q.id);
      const tag=lst.length?`<span class="tag t-ok">Constaté (${lst.length})</span>`:pt?(pt.st?`<span class="tag ${STAT[pt.st][1]}">${STAT[pt.st][0]}</span>`:'<span class="tag t-bad">Non traité</span>'):'<span class="tag">Facultatif</span>';
      return `<div class="pt"><div class="row"><span class="sp" style="font-size:15px;font-weight:${q.req?600:400}">${esc(q.l)}</span>${tag}</div>
-      ${lst.map(x=>{const dz=(x.cons||[]).filter(isDz).map(cl);const nd=(x.cons||[]).filter(c=>!isDz(c));
-       return `<button class="card" style="padding:8px 10px;gap:10px" data-act="openob" data-id="${x.id}" data-ret="cov">${x.photos.length?`<img class="thumb" style="width:40px;height:40px" data-p="${x.photos[0]}" alt="">`:''}<span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px">#${obNum(x)} · ${esc(zone(x.zone)?.n||'')}</span><span class="mut" style="${dz.length?'color:var(--bad)':''}">${esc([...dz,...nd].join(' · ')||'à compléter')}</span></span></button>`}).join('')}
+      ${lst.map(x=>{const dz=(x.cons||[]).filter(isDz).map(cl);const nd=(x.cons||[]).filter(c=>!isDz(c));const zz=zone(x.zone);
+       return `<button class="card" style="padding:8px 10px;gap:10px" data-act="openob" data-id="${x.id}" data-ret="cov">${x.photos.length?`<img class="thumb" style="width:40px;height:40px" data-p="${x.photos[0]}" alt="">`:''}<span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px">#${obNum(x)} · ${esc((zz&&zz.cage?'Cage '+zz.cage+' › ':'')+(zz?zz.n:''))}${x.niv?' · '+esc(x.niv):''}</span><span class="mut" style="${dz.length?'color:var(--bad)':''}">${esc([...dz,...nd].join(' · ')||'à compléter')}</span></span></button>`}).join('')}
       <div class="pills"><button class="chip" style="border-color:var(--ink);font-weight:600" data-act="fill" data-s="${q.id}">${lst.length?'+ Ajouter':'Compléter'}</button>
       ${pt&&!lst.length?Object.entries(STAT).map(([k,v])=>`<button class="chip ${pt.st===k?'on':''}" data-act="chk" data-s="${q.id}" data-k="${k}">${v[0]}</button>`).join(''):''}</div></div>`}).join(''):''}
    </div>`}).join('')}
@@ -430,11 +547,11 @@ function vCov(){
 function vExport(){
  const o=op();const os=obsOf(o.id);const zs=zonesOf(o.id);
  const empty=zs.filter(z=>!os.some(x=>x.zone===z.id));
- const miss=coverage(o.id).flatMap(c=>c.pts.filter(p=>!p.st).map(p=>p.s.l+' ('+c.l.n+')'));
+ const miss=bats(o.id).flatMap(b=>coverage(o.id,b.id).flatMap(c=>c.pts.filter(p=>!p.st).map(p=>(bats(o.id).length>1?b.nom+' : ':'')+p.s.l+' ('+c.l.n+')')));
  const todo=os.filter(x=>!x.sujet).length;
  const E=U.exp;
  return `<div class="top"><div class="row"><button class="back" data-act="cov">${IC.back}Couverture</button></div><div class="ttl">Export</div>
-  <div class="small">${os.length} observations · ${zs.length-empty.length} zone${zs.length-empty.length>1?'s':''} utilisée${zs.length-empty.length>1?'s':''}</div></div>
+  <div class="small">${os.length} observations · ${zs.length-empty.length} lieu${zs.length-empty.length>1?'x':''} utilisé${zs.length-empty.length>1?'s':''}</div></div>
  <div class="main">
   ${E?`<div class="box" style="border:1.5px solid #86EFAC"><div class="h">Export prêt · ${(E.blob.size/1048576).toFixed(1)} Mo</div>
    <div class="mut">${esc(E.name)} : rapport.html (photos), observations.csv, donnees.json, dossier photos/.</div>
@@ -443,18 +560,19 @@ function vExport(){
   ${miss.length?`<div class="box" style="border:1.5px solid #FCA5A5"><div class="h" style="color:var(--bad)">${miss.length} point${miss.length>1?'s':''} non traité${miss.length>1?'s':''}</div><div class="mut">${esc(miss.join(' · '))}</div><button class="chip" data-act="cov" style="align-self:flex-start">Compléter dans Couverture</button></div>`:''}
   ${synTodo(o.id)?`<div class="box"><div class="h">${synTodo(o.id)} question${synTodo(o.id)>1?'s':''} syndic en attente</div><div class="mut">Elles figureront au rapport avec leur statut.</div><button class="chip" data-act="info" style="align-self:flex-start">Voir la fiche opération</button></div>`:''}
   ${todo?`<div class="box"><div class="h">${todo} observation${todo>1?'s':''} à classer</div><div class="mut">Elles seront exportées dans une section « À classer ».</div><button class="chip" data-act="todo" style="align-self:flex-start">Classer maintenant</button></div>`:''}
-  <div class="sec">Zones sans observation (${empty.length})</div>
-  ${empty.length?empty.map(z=>`<div class="box" style="gap:8px"><div class="row"><span class="h sp">${esc(z.n)}</span><span class="mut">${esc(ZT[z.t])}</span></div>
+  <div class="sec">Lieux sans observation (${empty.length})</div>
+  ${empty.length?orderedZones(o.id).filter(z=>empty.includes(z)).map(z=>`<div class="box" style="gap:8px"><div class="row"><span class="h sp">${esc(zPath(z))}</span></div>
    <div class="seg">${[['suppr','Supprimer'],['nv','Non visité'],['so','Sans objet']].map(([k,l])=>`<button class="${(z.fin||'suppr')===k?'on':''}" data-act="fin" data-z="${z.id}" data-k="${k}">${l}</button>`).join('')}</div></div>`).join('')
-   :'<div class="empty">Toutes les zones ont au moins une observation.</div>'}
-  <div class="mut">« Non visité » et « Sans objet » apparaissent au rapport. « Supprimer » retire la zone de l'export (elle reste dans l'appli).</div>
+   :'<div class="empty">Tous les lieux ont au moins une observation.</div>'}
+  <div class="mut">« Non visité » et « Sans objet » apparaissent au rapport. « Supprimer » retire le lieu de l'export (il reste dans l'appli).</div>
 
  </div>
  <div class="bar"><button class="btn pri" data-act="mkzip">${E?'Régénérer':'Générer'} l'export ZIP</button></div>`;
 }
 
 const synSt=(opId,q)=>((S.syn[opId]||{})[q]||{}).st||'dem';
-const synTodo=opId=>SYN.filter(q=>['dem','env'].includes(synSt(opId,q.id))).length;
+const synList=opId=>SYN.filter(q=>q.id!=='ct_asc'||zonesOf(opId).some(z=>z.t==='asc'));
+const synTodo=opId=>synList(opId).filter(q=>['dem','env'].includes(synSt(opId,q.id))).length;
 function vInfo(){
  const o=op();const sy=S.syn[o.id]||{};
  return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button></div><div class="ttl">Fiche opération</div></div>
@@ -462,7 +580,7 @@ function vInfo(){
   <div class="sec">Descriptif</div>
   <div class="box" style="gap:8px">${OPF.map(([k,l])=>`<label class="mut" for="op_${k}">${esc(l)}</label><input id="op_${k}" class="in" data-opf="${k}" value="${esc(o[k]||'')}">`).join('')}</div>
   <div class="row"><div class="sec sp">Questions syndic / documents</div><div class="mut">${synTodo(o.id)} en attente</div></div>
-  ${SYN.map(q=>{const a=sy[q.id]||{};const st=a.st||'dem';return `<div class="box" style="gap:8px">
+  ${synList(o.id).map(q=>{const a=sy[q.id]||{};const st=a.st||'dem';return `<div class="box" style="gap:8px">
    <div class="row"><span class="h sp">${esc(q.l)}</span><span class="tag ${SYNST[st][1]}">${SYNST[st][0]}</span></div>
    <div class="seg">${Object.entries(SYNST).map(([k,v])=>`<button class="${st===k?'on':''}" data-act="synst" data-q="${q.id}" data-k="${k}">${v[0]}</button>`).join('')}</div>
    <textarea class="in" style="min-height:52px" data-syn="${q.id}" placeholder="Réponse / référence du document">${esc(a.txt||'')}</textarea></div>`}).join('')}
@@ -511,20 +629,52 @@ function vCfg(){
 function vSheet(){
  const sh=U.sheet;if(!sh)return '';
  if(sh.k==='zones'){
-  const os=obsOf(U.op);
-  return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop>
-   <div class="row"><div class="ttl sp">Zones</div><button class="chip" data-act="closesheet">Fermer</button></div>
-   ${zonesOf(U.op).map(z=>{const n=os.filter(x=>x.zone===z.id).length;return `<div class="zitem ${z.id===U.zone?'on':''}">
-    <button class="nm" data-act="pickz" data-z="${z.id}"><span style="font-weight:600">${esc(z.n)}</span><span class="mut">${esc(ZT[z.t])} · ${n} obs.</span></button>
-    <button class="ic" data-act="renz" data-z="${z.id}">Nom</button><button class="ic" data-act="dupz" data-z="${z.id}">Dup.</button>${n?'':`<button class="ic" data-act="delz" data-z="${z.id}" aria-label="Supprimer la zone">×</button>`}</div>`}).join('')}
-   <div class="box"><div class="h">Nouvelle zone</div>
-    <div class="pills">${Object.entries(ZT).map(([k,v])=>`<button class="chip ${sh.t===k?'on':''}" data-act="zt" data-t="${k}">${v}</button>`).join('')}</div>
-    <input class="in" id="zname" placeholder="Nom (ex. Logement B R+2 gauche)" value="${esc(sh.name||'')}">
-    <button class="btn dark" data-act="addz">Créer et activer</button></div>
-  </div></div>`;
+  const os=obsOf(U.op);const o=op();const all=orderedZones(U.op);
+  const item=z=>{const n=os.filter(x=>x.zone===z.id).length;return `<div class="zitem ${z.id===U.zone?'on':''}">
+    <button class="nm" data-act="pickz" data-z="${z.id}"><span style="font-weight:600">${esc(z.n)}${z.lab?` <span class="mut">(${esc(z.lab)})</span>`:''}</span><span class="mut">${n} obs.${z.fin?' · '+(z.fin==='nv'?'non visité':'sans objet'):''}</span></button>
+    <button class="ic" data-act="renz" data-z="${z.id}">Nom</button>${n?'':`<button class="ic" data-act="delz" data-z="${z.id}" aria-label="Supprimer le lieu">×</button>`}</div>`};
+  const sect=(lst,title)=>lst.length?`<div class="mut" style="margin-top:6px;font-weight:600">${esc(title)}</div>`+lst.map(item).join(''):'';
+  const rec=(o.recent||[]).map(id=>zone(id)).filter(z=>z&&z.id!==U.zone).slice(0,3);
+  let h=`<div class="ov" data-act="closesheet"><div class="sheet" data-stop>
+   <div class="row"><div class="ttl sp">Lieux</div><button class="chip" data-act="closesheet">Fermer</button></div>
+   ${rec.length?`<div class="mut">Récents</div><div class="pills">${rec.map(z=>`<button class="chip" data-act="pickz" data-z="${z.id}">${esc((z.cage?z.cage+' › ':'')+z.n)}</button>`).join('')}</div>`:''}
+   <div class="box" style="gap:6px"><div class="h">Commun à l'opération</div>${all.filter(z=>!z.bat).map(item).join('')}
+    <button class="chip" style="align-self:flex-start" data-act="addlieu" data-b="">+ Lieu commun</button></div>`;
+  const tb=U.treeBat||curBat();
+  for(const b of bats(U.op)){
+   const zs=all.filter(z=>z.bat===b.id);const cages=[...new Set(zs.filter(z=>LSEC[z.t]==='pc').map(z=>z.cage))];
+   if(b.id!==tb){const n=os.filter(x=>zs.some(z=>z.id===x.zone)).length;h+=`<button class="card" data-act="tbat" data-b="${b.id}"><span class="h sp" style="flex:1">${esc(b.nom)}</span><span class="mut">${zs.length} lieux · ${n} obs.</span>${IC.chev}</button>`;continue}
+   h+=`<div class="box" style="gap:6px"><div class="row"><span class="h sp">${esc(b.nom)}</span><button class="ic" style="width:auto;padding:0 10px" data-act="renbat" data-b="${b.id}">Nom</button><button class="ic" style="width:auto;padding:0 10px" data-act="dupbat" data-b="${b.id}">Dupliquer</button></div>
+    ${sect(zs.filter(z=>LSEC[z.t]==='env'),'Enveloppe')}${sect(zs.filter(z=>LSEC[z.t]==='ss'),'Sous-sol')}
+    ${cages.map(c=>sect(zs.filter(z=>LSEC[z.t]==='pc'&&z.cage===c),'Cage '+c)).join('')}
+    ${sect(zs.filter(z=>LSEC[z.t]==='priv'),'Logements visités')}${sect(zs.filter(z=>LSEC[z.t]==='aut'),'Autres lieux')}
+    <div class="pills"><button class="chip" style="border-color:var(--ink);font-weight:600" data-act="addlog" data-b="${b.id}">+ Logement</button><button class="chip" data-act="addlieu" data-b="${b.id}">+ Lieu</button>${zs.some(z=>os.some(x=>x.zone===z.id))?'':`<button class="chip" data-act="delbat" data-b="${b.id}">Supprimer le bâtiment</button>`}</div></div>`;
+  }
+  return h+`</div></div>`;
  }
- if(sh.k==='ren'){const z=zone(sh.z);return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Renommer la zone</div>
-  <input class="in" id="rname" value="${esc(z.n)}"><div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="saveren">Enregistrer</button></div></div></div>`}
+ if(sh.k==='addlog'){const b=batOf(U.op,sh.b);const cfg=b.cfg||{};const cages=cfg.cages&&cfg.cages.length?cfg.cages:['A'];const nivs=['RDC',...Array.from({length:cfg.niv||3},(_,i)=>'R+'+(i+1))];
+  return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Logement visité · ${esc(b.nom)}</div>
+   <div class="mut">Cage</div><div class="pills">${cages.map(c=>`<button class="chip ${sh.cage===c?'on':''}" data-act="lgc" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+   <div class="mut">Niveau</div><div class="pills">${nivs.map(n=>`<button class="chip ${sh.niv===n?'on':''}" data-act="lgn" data-v="${n}">${n}</button>`).join('')}</div>
+   <input class="in" id="lgpos" placeholder="Position / n° de porte (ex. gauche, porte 12)" value="${esc(sh.pos||'')}">
+   <div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="mklog">Créer et y aller</button></div></div></div>`}
+ if(sh.k==='addlieu'){const b=sh.b?batOf(U.op,sh.b):null;const types=b?LORD.filter(t=>LSEC[t]!=='commun'&&t!=='log'):['acc','annexe','aut'];
+  return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Nouveau lieu · ${esc(b?b.nom:"Commun à l'opération")}</div>
+   <div class="pills">${types.map(t=>`<button class="chip ${sh.t===t?'on':''}" data-act="lt" data-t="${t}">${esc(LT[t])}</button>`).join('')}</div>
+   ${b&&LSEC[sh.t]==='pc'?`<input class="in" id="lcage" placeholder="Cage (ex. D)" value="${esc(sh.cage||'')}">`:''}
+   <input class="in" id="lname" placeholder="Nom (facultatif)" value="${esc(sh.name||'')}">
+   <div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="mklieu">Créer et y aller</button></div></div></div>`}
+ if(sh.k==='renbat'){const b=batOf(U.op,sh.b);return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Nom du bâtiment</div>
+  <input class="in" id="bname" value="${esc(b.nom)}"><div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="saverenbat">Enregistrer</button></div></div></div>`}
+ if(sh.k==='dupbat'){const b=batOf(U.op,sh.b);return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Nouveau bâtiment comme ${esc(b.nom)}</div>
+  <div class="mut">Recopie les lieux (sans les logements) et, si coché, les descriptifs : matériaux, équipements, mesures. Ni désordres, ni photos.</div>
+  <input class="in" id="dbname" value="${esc(sh.name)}">
+  <label class="chip" style="display:flex;align-items:center;gap:8px;align-self:flex-start"><input type="checkbox" id="dbdesc" checked> Recopier les descriptifs</label>
+  <div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="mkdupbat">Créer</button></div></div></div>`}
+ if(sh.k==='ren'){const z=zone(sh.z);return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Renommer le lieu</div>
+  <label class="mut" for="rname">Nom sur le terrain</label><input class="in" id="rname" value="${esc(z.n)}">
+  ${z.t==='fac'?`<label class="mut" for="rlab">Intitulé pour le rapport (ex. Façade 1 – rue)</label><input class="in" id="rlab" value="${esc(z.lab||'')}">`:''}
+  <div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="saveren">Enregistrer</button></div></div></div>`}
  if(sh.k==='confirm'){return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">${esc(sh.msg)}</div>
   <div class="row"><button class="btn" data-act="closesheet">Annuler</button><button class="btn dark" style="background:#B91C1C;border-color:#B91C1C" data-act="confirmok">${esc(sh.ok||'Supprimer')}</button></div></div></div>`}
  return '';
@@ -539,36 +689,57 @@ function render(){
 }
 const go=(v,extra={})=>{Object.assign(U,extra,{view:v});window.scrollTo(0,0);render()};
 
+function setZone(id){U.zone=id;const o=op();if(!o)return;o.lastZone=id;o.recent=[id,...(o.recent||[]).filter(x=>x!==id)].slice(0,5);const z=zone(id);if(z&&z.bat)U.cbat=z.bat;save()}
 /* ============ ACTIONS ============ */
 const A={
  home(){go('home')},
  newop(){U.newop={};render()},
  cancelop(){U.newop=null;render()},
- openop(el){U.op=el.dataset.id;const z=zonesOf(U.op);U.zone=(op().lastZone&&zone(op().lastZone))?op().lastZone:(z[0]&&z[0].id);go('visite')},
+ openop(el){U.op=el.dataset.id;const z=orderedZones(U.op);U.zone=(op().lastZone&&zone(op().lastZone))?op().lastZone:(z[0]&&z[0].id);U.cbat=null;go('visite')},
  visite(){go('visite')},
- zones(){U.sheet={k:'zones',t:'log',name:''};render()},
+ zones(){U.sheet={k:'zones'};U.treeBat=null;render()},
+ tbat(el){U.treeBat=el.dataset.b;render()},
  closesheet(){U.sheet=null;render()},
- pickz(el){U.zone=el.dataset.z;op().lastZone=U.zone;save();U.sheet=null;render()},
- zt(el){const n=$('#zname');U.sheet.name=n?n.value:'';U.sheet.t=el.dataset.t;render()},
- addz(){const t=U.sheet.t||'aut';const nm=($('#zname').value||'').trim()||ZT[t]+' '+(zonesOf(U.op).filter(z=>z.t===t).length+1);
-  const z={id:uid(),op:U.op,t,n:nm,fin:null};S.zones.push(z);U.zone=z.id;op().lastZone=z.id;save();U.sheet=null;render();toast('Zone « '+nm+' » active')},
- dupz(el){const z=zone(el.dataset.z);const c={id:uid(),op:U.op,t:z.t,n:z.n+' (copie)',fin:null};S.zones.splice(S.zones.indexOf(z)+1,0,c);save();U.sheet={k:'ren',z:c.id};render()},
+ pickz(el){setZone(el.dataset.z);U.sheet=null;render()},
+ nextz(){const l=orderedZones(U.op);const i=l.findIndex(z=>z.id===U.zone);if(i<l.length-1){setZone(l[i+1].id);render()}else toast('Dernier lieu de la liste')},
+ prevz(){const l=orderedZones(U.op);const i=l.findIndex(z=>z.id===U.zone);if(i>0){setZone(l[i-1].id);render()}},
  renz(el){U.sheet={k:'ren',z:el.dataset.z};render()},
- saveren(){const z=zone(U.sheet.z);z.n=$('#rname').value.trim()||z.n;save();U.sheet={k:'zones',t:'log'};render()},
- delz(el){const id=el.dataset.z;S.zones=S.zones.filter(z=>z.id!==id);if(U.zone===id)U.zone=zonesOf(U.op)[0]?.id;save();render()},
+ saveren(){const z=zone(U.sheet.z);z.n=$('#rname').value.trim()||z.n;const l=$('#rlab');if(l)z.lab=l.value.trim();save();U.sheet={k:'zones'};render()},
+ delz(el){const id=el.dataset.z;S.zones=S.zones.filter(z=>z.id!==id);if(U.zone===id)U.zone=(orderedZones(U.op)[0]||{}).id;save();render()},
+ addlog(el){U.sheet={k:'addlog',b:el.dataset.b,cage:null,niv:null,pos:''};render()},
+ lgc(el){U.sheet.pos=$('#lgpos').value;U.sheet.cage=el.dataset.v;render()},
+ lgn(el){U.sheet.pos=$('#lgpos').value;U.sheet.niv=el.dataset.v;render()},
+ mklog(){const sh=U.sheet;const pos=$('#lgpos').value.trim();const b=batOf(U.op,sh.b);const cage=sh.cage||((b.cfg&&b.cfg.cages||[])[0])||'';
+  const n=['Logement',cage?'Cage '+cage:null,[sh.niv,pos].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  const z={id:uid(),op:U.op,bat:sh.b,t:'log',n,cage,niv:sh.niv||null,fin:null};S.zones.push(z);setZone(z.id);save();U.sheet=null;render();toast(n)},
+ addlieu(el){U.sheet={k:'addlieu',b:el.dataset.b||'',t:el.dataset.b?'aut':'aut',name:''};render()},
+ lt(el){const n=$('#lname');U.sheet.name=n?n.value:'';const c=$('#lcage');if(c)U.sheet.cage=c.value;U.sheet.t=el.dataset.t;render()},
+ mklieu(){const sh=U.sheet;const t=sh.t||'aut';const c=$('#lcage');const cage=c?c.value.trim().toUpperCase():'';const nm=$('#lname').value.trim()||LT[t];
+  const z={id:uid(),op:U.op,bat:sh.b||null,t,n:nm,fin:null};if(cage)z.cage=cage;
+  if(t==='fac')z.ord=zonesOf(U.op).filter(q=>q.bat===z.bat&&q.t==='fac').length+1;
+  S.zones.push(z);setZone(z.id);save();U.sheet=null;render();toast('Lieu créé : '+nm)},
+ renbat(el){U.sheet={k:'renbat',b:el.dataset.b};render()},
+ saverenbat(){const b=batOf(U.op,U.sheet.b);b.nom=$('#bname').value.trim()||b.nom;save();U.sheet={k:'zones'};render()},
+ dupbat(el){const n=bats(U.op).length+1;U.sheet={k:'dupbat',b:el.dataset.b,name:'BAT '+n};render()},
+ mkdupbat(){const o=op();const src=batOf(o.id,U.sheet.b);const [b,n]=dupBat(o,src,$('#dbname').value.trim()||('BAT '+(o.bats.length+1)),$('#dbdesc').checked);
+  U.sheet={k:'zones'};U.treeBat=b.id;render();toast(b.nom+' créé'+(n?' · '+n+' descriptif'+(n>1?'s':'')+' recopié'+(n>1?'s':''):''))},
+ delbat(el){const id=el.dataset.b;const o=op();U.sheet={k:'confirm',msg:'Supprimer '+batOf(o.id,id).nom+' et ses lieux (vides) ?',fn:()=>{S.zones=S.zones.filter(z=>!(z.op===o.id&&z.bat===id));o.bats=o.bats.filter(b=>b.id!==id);if(!zone(U.zone))U.zone=(orderedZones(o.id)[0]||{}).id;save();U.sheet={k:'zones'}}};render()},
+ niv(el){const x=ob();x.niv=x.niv===el.dataset.n?null:el.dataset.n;U.niv=x.niv;save();render()},
+ cbat(el){U.cbat=el.dataset.b;U.lot=null;render()},
  shoot(){shoot('new')},
  addph(){shoot('add')},
- quick(el){const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
+ quick(el){const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null,niv:NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
  openob(el){U.ret=el.dataset.ret||null;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
  info(){go('info')},
  compte(){go('compte')},
  syncnow(){syncNow(true)},
  async logout(){await sb.auth.signOut();SY.session=null;SY.msg='';render()},
  synst(el){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][el.dataset.q]=S.syn[o][el.dataset.q]||{};a.st=el.dataset.k;save();render()},
- async syncopy(){const o=op();const l=SYN.filter(q=>['dem','env'].includes(synSt(o.id,q.id))).map(q=>'- '+q.l).join('\n');
-  const t=`${[o.num,o.nom,o.bat].filter(Boolean).join(' · ')} – documents et informations à transmettre :\n${l}`;
+ async syncopy(){const o=op();const l=synList(o.id).filter(q=>['dem','env'].includes(synSt(o.id,q.id))).map(q=>'- '+q.l).join('\n');
+  const t=`${opTitle(o)} – documents et informations à transmettre :\n${l}`;
   try{await navigator.clipboard.writeText(t);toast('Liste copiée : colle-la dans ton mail au syndic')}catch(e){toast('Copie impossible')}},
  delop(){U.sheet={k:'confirm',msg:'Supprimer toute l\'opération, ses zones, observations et photos ? Pense à exporter avant.',fn:()=>{const id=U.op;obsOf(id).forEach(delObs);S.zones=S.zones.filter(z=>z.op!==id);S.ops=S.ops.filter(o=>o.id!==id);delete S.syn[id];Object.keys(S.checks).filter(k=>k.startsWith(id+'|')).forEach(k=>delete S.checks[k]);save();U.view='home'}};render()},
+
  iaok(){const x=ob();x.iaCheck=false;save();render()},
  iarun(){runAI(U.ob,true)},
  async iaall(){const ids=obsOf(U.op).filter(x=>!x.sujet).map(x=>x.id);let i=0;for(const id of ids){i++;U.batch=i+'/'+ids.length;render();await runAI(id,false)}U.batch=null;render();toast('Classement IA terminé')},
@@ -593,9 +764,9 @@ const A={
  },
  recstop(){if(U.rec)U.rec.mr.stop()},
  closefiche(){if(U.rec)U.rec.mr.stop();cleanEmpty();const r=U.ret||'visite';U.ret=null;go(r)},
- fill(el){const q=SJ[el.dataset.s];const zs=zonesOf(U.op);const cur=zone(U.zone);
-  const z=(cur&&(cur.t==='aut'||q.z.includes(cur.t)))?cur:(zs.find(z=>q.z.includes(z.t))||cur||zs[0]);
-  if(!z){toast('Crée d\'abord une zone');return}
+ fill(el){const q=SJ[el.dataset.s];const zs=orderedZones(U.op).filter(z=>!z.bat||z.bat===U.cbat);const cur=zone(U.zone);
+  const z=(cur&&(!cur.bat||cur.bat===U.cbat)&&(cur.t==='aut'||q.z.includes(cur.t)))?cur:(zs.find(z=>q.z.includes(z.t))||zs[0]);
+  if(!z){toast('Crée d\'abord un lieu');return}
   const o={id:uid(),op:U.op,zone:z.id,t:Date.now(),photos:[],sujet:q.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};
   S.obs.push(o);U.zone=z.id;save();U.ret='cov';go('fiche',{ob:o.id,showAll:false})},
  next(){if(U.rec)U.rec.mr.stop();cleanEmpty();U.ret=null;U.view='visite';render();shoot('new')},
@@ -604,11 +775,11 @@ const A={
  todo(){go('todo')},
  cov(){go('cov')},
  lot(el){U.lot=U.lot===el.dataset.l?null:el.dataset.l;render()},
- chk(el){const k=U.op+'|'+el.dataset.s;S.checks[k]=S.checks[k]===el.dataset.k?undefined:el.dataset.k;if(!S.checks[k])delete S.checks[k];save();render()},
+ chk(el){const k=ckey(U.op,U.cbat,el.dataset.s);S.checks[k]=S.checks[k]===el.dataset.k?undefined:el.dataset.k;if(!S.checks[k])delete S.checks[k];save();render()},
  export(){if(U.exp)URL.revokeObjectURL(U.exp.url);U.exp=null;go('export')},
  fin(el){zone(el.dataset.z).fin=el.dataset.k==='suppr'?null:el.dataset.k;save();render()},
  async mkzip(el){el.disabled=true;el.textContent='Génération…';try{const b=await buildZip();if(U.exp)URL.revokeObjectURL(U.exp.url);
-  const o=op();const name=(slug([o.num,o.nom,o.bat].filter(Boolean).join('_'))||'pppt')+'_'+new Date().toLocaleDateString('fr-CA')+'.zip';
+  const o=op();const name=(slug(opTitle(o).replace(/ · /g,'_'))||'pppt')+'_'+new Date().toLocaleDateString('fr-CA')+'.zip';
   U.exp={blob:b,url:URL.createObjectURL(b),name,file:new File([b],name,{type:'application/zip'})};render()}catch(e){toast('Export impossible : '+e.message);render()}},
  async share(){try{await navigator.share({files:[U.exp.file],title:U.exp.name})}catch(e){if(e.name!=='AbortError')toast('Partage impossible : '+e.message)}},
 };
@@ -621,9 +792,9 @@ document.addEventListener('submit',e=>{
  e.preventDefault();const f=new FormData(e.target);
  if(e.target.dataset.form==='login'){const em=String(f.get('email')||'').trim();SY.email=em;SY.msg='Envoi…';render();
   sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{SY.msg=error?('Erreur : '+error.message):'Lien envoyé à '+em+'. Ouvre le mail sur cet appareil.';render()});return}
- if(e.target.dataset.form==='newop'){const d=Object.fromEntries(f);if(!d.nom.trim())return;U.newop=null;const o=newOp(d);
+ if(e.target.dataset.form==='newop'){const d=Object.fromEntries(f);d.ssLoc=f.getAll('ssLoc');if(!String(d.nom||'').trim())return;U.newop=null;const o=newOp(d);
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  U.op=o.id;U.zone=zonesOf(o.id)[0].id;go('visite')}
+  U.op=o.id;U.cbat=o.bats[0].id;U.zone=orderedZones(o.id)[0].id;go('visite')}
 });
 document.addEventListener('input',e=>{
  const t=e.target;const x=ob();
@@ -679,7 +850,7 @@ function aiPrompt(x){
  const pref=SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t))).map(s=>s.id);
  const lines=SUJ.map(s=>`${s.id} | ${LOTN[s.lot]} | ${s.l}${pref.includes(s.id)?' (fréquent dans ce type de zone)':''} | constats: ${s.c.map(c=>JSON.stringify(c)).join(', ')}${s.f.length?' | champs: '+s.f.map(f=>`${f.k} = ${f.l} en ${f.u}`).join(', '):''}`).join('\n');
  return `Tu assistes un architecte qui fait le relevé de terrain d'un Plan pluriannuel de travaux (copropriété, France).
-Zone de la photo : « ${z?z.n:''} » (type : ${z?ZT[z.t]:''}).
+Lieu de la photo : « ${zPath(z)} » (type : ${z?LT[z.t]:''})${x.niv?', niveau '+x.niv:''}.
 Note de l'architecte : « ${x.note||'aucune'} ».
 
 À partir de la ou des photos et de la note :
@@ -800,7 +971,7 @@ async function syncNow(manual){
    if(data.length<1000)break;from+=1000;
   }
   M.last=maxT;SY.lastLocal=Date.now();
-  if(changed){await dput('kv','state',S);if(U.op&&!op()){U.op=null;U.view='home'}}
+  if(changed){migrate();await dput('kv','state',S);if(U.op&&!op()){U.op=null;U.view='home'}}
   await dput('kv','sync',M);
   SY.st='ok';SY.msg='';
  }catch(e){SY.st='err';SY.msg=e.message}
@@ -836,40 +1007,57 @@ async function buildZip(){
   for(let i=0;i<x.photos.length;i++){const b=(await dget('blobs',x.photos[i]))||(await fetchBlob(x.photos[i]));if(!b)continue;const n=`${base}_${i+1}.jpg`;pfx.file(n,b);files[x.id].push('photos/'+n)}
   if(x.audio){const b=(await dget('blobs',x.audio))||(await fetchBlob(x.audio));if(b){const n=`${base}_note.${(b.type||'').includes('mp4')?'m4a':'webm'}`;pfx.file(n,b);files[x.id].push('photos/'+n)}}
  }
- const zn=id=>zone(id)?.n||'';
- const row=x=>{const s=SJ[x.sujet];return {n:obNum(x),date:new Date(x.t).toLocaleString('fr-FR'),zone:zn(x.zone),typeZone:ZT[zone(x.zone)?.t]||'',lot:s?LOTN[s.lot]:'À classer',sujet:s?s.l:'',portee:x.port==='priv'?'Privatif':'Parties communes',
+ const zn=id=>zPath(zone(id));
+ const bn=id=>{const z=zone(id);return z&&z.bat?(batOf(o.id,z.bat)||{}).nom:'Commun'};
+ const row=x=>{const s=SJ[x.sujet];return {n:obNum(x),date:new Date(x.t).toLocaleString('fr-FR'),batiment:bn(x.zone),lieu:zn(x.zone),niveau:x.niv||'',lot:s?LOTN[s.lot]:'À classer',sujet:s?s.l:'',portee:x.port==='priv'?'Privatif':'Parties communes',
   constats:(x.cons||[]).filter(c=>!isDz(c)).join(', '),desordres:(x.cons||[]).filter(isDz).map(cl).join(', '),
-  valeurs:s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l}=${x.val[f.k]} ${f.u}`).join(', '):'',priorite:x.prio||'',note:x.note||'',description_ia:x.aiDesc||'',ia_a_verifier:x.iaCheck?'oui':'',fichiers:files[x.id].join(' ')}};
+  valeurs:s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l}=${x.val[f.k]} ${f.u}`).join(', '):'',priorite:x.prio||'',note:x.note||'',description_ia:x.aiDesc||'',ia_a_verifier:x.iaCheck?'oui':'',copie_de:x.src||'',fichiers:files[x.id].join(' ')}};
  const rows=os.map(row);
- const H=Object.keys(rows[0]||{n:0,date:0,zone:0,typeZone:0,lot:0,sujet:0,portee:0,constats:0,desordres:0,valeurs:0,priorite:0,note:0,description_ia:0,ia_a_verifier:0,fichiers:0});
+ const H=Object.keys(rows[0]||{n:0,date:0,batiment:0,lieu:0,niveau:0,lot:0,sujet:0,portee:0,constats:0,desordres:0,valeurs:0,priorite:0,note:0,description_ia:0,ia_a_verifier:0,copie_de:0,fichiers:0});
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  zip.file('observations.csv','﻿'+[H.join(';'),...rows.map(r=>H.map(h=>q(r[h])).join(';'))].join('\r\n'));
- const cov=coverage(o.id);
- const synRows=SYN.map(q=>{const a=(S.syn[o.id]||{})[q.id]||{};return {question:q.l,statut:SYNST[a.st||'dem'][0],reponse:a.txt||''}});
+ const BS=bats(o.id);const covB=BS.map(b=>({b,c:coverage(o.id,b.id)}));
+ const synRows=synList(o.id).map(q=>{const a=(S.syn[o.id]||{})[q.id]||{};return {question:q.l,statut:SYNST[a.st||'dem'][0],reponse:a.txt||''}});
  zip.file('syndic.csv','\ufeff'+['question;statut;reponse',...synRows.map(r=>[r.question,r.statut,r.reponse].map(q).join(';'))].join('\r\n'));
  zip.file('donnees.json',JSON.stringify({operation:o,zones:zs,observations:rows,syndic:synRows,
-  couverture:cov.map(c=>({lot:c.l.n,points:c.pts.map(p=>({sujet:p.s.l,statut:p.st==='ok'?'Constaté':p.st?STAT[p.st][0]:'Non traité'}))}))},null,2));
+  couverture:covB.map(({b,c})=>({batiment:b.nom,chapitres:c.map(c=>({lot:c.l.n,points:c.pts.map(p=>({sujet:p.s.l,statut:p.st==='ok'?'Constaté':p.st?STAT[p.st][0]:'Non traité'}))}))}))},null,2));
  // rapport HTML
- const title=[o.num,o.nom,o.bat].filter(Boolean).join(' · ');
+ const title=opTitle(o);
  let h=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} – Relevé PPPT</title>
 <style>body{font:14px/1.5 system-ui,sans-serif;color:#18181B;max-width:960px;margin:0 auto;padding:24px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;border-bottom:2px solid #18181B;padding-bottom:4px;margin-top:32px;break-after:avoid}h3{font-size:15px;margin:18px 0 6px}
 .o{border:1px solid #E4E4E7;border-radius:8px;padding:10px;margin:8px 0;break-inside:avoid}.m{color:#52525B;font-size:13px}.d{color:#991B1B;font-weight:600}.g{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.g img{height:150px;border-radius:4px}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #E4E4E7;padding:4px 6px;text-align:left}@media print{.g img{height:110px}}</style></head><body>
 <h1>${esc(title)}</h1><div class="m">${esc(o.adr||'')} · Relevé du ${new Date().toLocaleDateString('fr-FR')} · ${os.length} observations</div>
-<h2>Descriptif</h2><table>${OPF.slice(4).filter(([k])=>o[k]).map(([k,l])=>`<tr><th>${esc(l)}</th><td>${esc(o[k])}</td></tr>`).join('')||'<tr><td class="m">Non renseigné</td></tr>'}</table>`;
- const block=x=>{const r=row(x);return `<div class="o"><div><b>#${r.n}</b> · ${esc(r.zone)} · <span class="m">${esc(r.portee)}</span>${r.priorite?` · <span class="d">${esc(r.priorite)}</span>`:''}</div>
-  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${r.note?`<div class="m">${esc(r.note)}</div>`:''}${r.description_ia?`<div class="m">IA : ${esc(r.description_ia)}${r.ia_a_verifier?' <b>(non vérifié)</b>':''}</div>`:''}
-  <div class="g">${files[x.id].filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${f}"><img src="${f}" alt=""></a>`).join('')}${files[x.id].filter(f=>!f.endsWith('.jpg')).map(f=>`<audio controls src="${f}"></audio>`).join('')}</div></div>`};
- for(const c of cov){const lo=os.filter(x=>SJ[x.sujet]?.lot===c.l.id);
-  h+=`<h2>${esc(c.l.n)}</h2>`;
-  for(const s of SUJ.filter(s=>s.lot===c.l.id)){const ls=lo.filter(x=>x.sujet===s.id);const pt=c.pts.find(p=>p.s.id===s.id);
-   if(ls.length){h+=`<h3>${esc(s.l)}</h3>`+ls.map(block).join('')}
-   else if(pt){h+=`<h3>${esc(s.l)}</h3><div class="m">${pt.st?esc(STAT[pt.st][0]):'<span class="d">Non traité</span>'}</div>`}
+<h2>Descriptif</h2><table>${OPF.slice(3).filter(([k])=>o[k]).map(([k,l])=>`<tr><th>${esc(l)}</th><td>${esc(o[k])}</td></tr>`).join('')}<tr><th>Bâtiments</th><td>${BS.length} : ${esc(BS.map(b=>b.nom).join(', '))}</td></tr></table>
+<table style="margin-top:10px"><tr><th>Bâtiment</th><th>Cages</th><th>Niveaux</th><th>Sous-sol</th><th>Ascenseur</th><th>Vide-ordures</th><th>Façades</th></tr>${BS.map(b=>{const zb=zs.filter(z=>z.bat===b.id);const c=b.cfg||{};
+ const cg=[...new Set(zb.filter(z=>LSEC[z.t]==='pc').map(z=>z.cage))];const ssl=zb.filter(z=>LSEC[z.t]==='ss'&&z.t!=='ssd').map(z=>z.n);
+ return `<tr><td>${esc(b.nom)}</td><td>${esc(cg.join(', ')||'–')}</td><td>${c.niv!=null?'R+'+c.niv:''}${zb.some(z=>z.t==='comb')?' + combles':''}</td><td>${zb.some(z=>z.t==='ssd')?esc(ssl.join(', ')||'oui'):'non'}</td><td>${zb.some(z=>z.t==='asc')?'oui':'non'}</td><td>${zb.some(z=>z.t==='vo')?'oui':'non'}</td><td>${esc(zb.filter(z=>z.t==='fac').map(zLab).join(' · '))}</td></tr>`}).join('')}</table>`;
+ const sig=x=>canon({s:x.sujet,c:[...(x.cons||[])].sort(),v:x.val||{},p:x.port,pr:x.prio||null});
+ const where=g=>{const bs=[...new Set(g.map(x=>bn(x.zone)))];const lieux=[...new Set(g.map(x=>{const z=zone(x.zone);return z?((z.cage?'Cage '+z.cage+' – ':'')+zLab(z)+(x.niv?' ('+x.niv+')':'')):''}))];
+  const bl=BS.length>1&&bs.length===BS.length&&!bs.includes('Commun')?'Tous les bâtiments ('+BS.length+')':bs.join(', ');
+  return `<b>${esc(bl)}</b> · ${esc(lieux.slice(0,6).join(' ; '))}${lieux.length>6?' …':''}`};
+ const grp=g=>{const r=row(g[0]);const notes=[...new Set(g.map(x=>x.note).filter(Boolean))];const ia=g.find(x=>x.aiDesc);
+  const ph=g.flatMap(x=>files[x.id]).filter(f=>f.endsWith('.jpg')).slice(0,8);const au=g.flatMap(x=>files[x.id]).filter(f=>!f.endsWith('.jpg'));
+  return `<div class="o"><div>${where(g)} · <span class="m">${esc(r.portee)} · #${g.map(obNum).join(', #')}</span>${r.priorite?` · <span class="d">${esc(r.priorite)}</span>`:''}</div>
+  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${notes.map(n=>`<div class="m">${esc(n)}</div>`).join('')}${ia?`<div class="m">IA : ${esc(ia.aiDesc)}${g.some(x=>x.iaCheck)?' <b>(non vérifié)</b>':''}</div>`:''}
+  <div class="g">${ph.map(f=>`<a href="${f}"><img src="${f}" alt=""></a>`).join('')}${au.map(f=>`<audio controls src="${f}"></audio>`).join('')}</div></div>`};
+ const block=x=>grp([x]);
+ const lotsUsed=LOTS.filter(l=>covB.some(({c})=>c.some(q=>q.l.id===l.id))||os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id));
+ for(const l of lotsUsed){
+  h+=`<h2>${esc(l.n)}</h2>`;
+  for(const s of SUJ.filter(s=>s.lot===l.id)){
+   const ls=os.filter(x=>x.sujet===s.id);
+   const pts=covB.map(({b,c})=>{const q=c.find(q=>q.l.id===l.id);const p=q&&q.pts.find(p=>p.s.id===s.id);return p&&p.st!=='ok'?[b.nom,p.st?STAT[p.st][0]:'Non traité']:null}).filter(Boolean);
+   if(!ls.length&&!pts.length)continue;
+   h+=`<h3>${esc(s.l)}</h3>`;
+   if(ls.length){const G={};for(const x of ls)(G[sig(x)]=G[sig(x)]||[]).push(x);h+=Object.values(G).map(grp).join('')}
+   if(pts.length){const byS={};for(const [b,st] of pts)(byS[st]=byS[st]||[]).push(b);
+    h+=`<div class="m">${Object.entries(byS).map(([st,bs])=>`${st==='Non traité'?'<span class="d">Non traité</span>':esc(st)} : ${esc(BS.length>1&&bs.length===BS.length?'tous les bâtiments':bs.join(', '))}`).join(' · ')}</div>`}
   }
  }
  const td=os.filter(x=>!x.sujet);if(td.length)h+=`<h2>À classer</h2>`+td.map(block).join('');
- const zf=zs.filter(z=>z.fin&&!os.some(x=>x.zone===z.id));
- if(zf.length)h+=`<h2>Zones sans observation</h2><table>${zf.map(z=>`<tr><td>${esc(z.n)}</td><td>${z.fin==='nv'?'Non visité':'Sans objet'}</td></tr>`).join('')}</table>`;
+ const zf=orderedZones(o.id).filter(z=>z.fin&&!os.some(x=>x.zone===z.id));
+ if(zf.length)h+=`<h2>Lieux sans observation</h2><table>${zf.map(z=>`<tr><td>${esc(zPath(z))}</td><td>${z.fin==='nv'?'Non visité':'Sans objet'}</td></tr>`).join('')}</table>`;
  h+=`<h2>Informations syndic / documents</h2><table><tr><th>Question</th><th>Statut</th><th>Réponse</th></tr>${synRows.map(r=>`<tr><td>${esc(r.question)}</td><td>${esc(r.statut)}</td><td>${esc(r.reponse)}</td></tr>`).join('')}</table>`;
  h+='</body></html>';
  zip.file('rapport.html',h);
@@ -878,7 +1066,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
 
 /* ============ DÉMARRAGE ============ */
 (async()=>{
- try{await idb();const st=await dget('kv','state');if(st)S=Object.assign({ops:[],zones:[],obs:[],checks:{},syn:{}},st);const cf=await dget('kv','cfg');if(cf)CFG=Object.assign(CFG,cf)}
+ try{await idb();const st=await dget('kv','state');if(st)S=Object.assign({ops:[],zones:[],obs:[],checks:{},syn:{}},st);const cf=await dget('kv','cfg');if(cf)CFG=Object.assign(CFG,cf);if(migrate())await dput('kv','state',S)}
  catch(e){app.innerHTML='<div class="main"><div class="empty">Stockage indisponible : '+esc(e.message)+'</div></div>';return}
  render();
  initSync().catch(e=>{SY.st='err';SY.msg=e.message});
