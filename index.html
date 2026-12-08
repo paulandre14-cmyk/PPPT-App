@@ -77,6 +77,11 @@ textarea.in{padding:10px 12px;min-height:80px;resize:vertical}
 .aib{background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .ai{background:#4338CA;border-color:#4338CA;color:#fff;font-weight:600}
 .t-ai{background:#E0E7FF;color:#3730A3}
+.th{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:58px;width:100%;text-align:left}
+.th.dz{border-color:#FB923C}.th.so{background:transparent;border:1px dashed #D4D4D8}
+.dot{width:12px;height:12px;border-radius:999px;flex:0 0 12px;border:2px solid #A1A1AA}.dot.ok{background:#16A34A;border-color:#16A34A}.dot.dz{background:#EA580C;border-color:#EA580C}.dot.so{border-style:dashed}
+.sub{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 10px 8px 34px;width:100%;border:none;text-align:left;margin-top:-4px}
+.cap{width:100%;margin-top:6px;min-height:36px;border-radius:8px;border:1px solid #3F3F46;background:#18181B;color:#FAFAFA;padding:0 8px;font-size:13px}
 .rec{color:#fff;background:#DC2626;border-color:#DC2626}
 audio{width:100%}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -319,7 +324,7 @@ function coverage(opId,batId){
  return LOTS.map(l=>{
   const rel=SUJ.filter(s=>s.lot===l.id&&s.z.some(t=>types.has(t)));
   if(!rel.length&&!os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id))return null;
-  const pts=rel.filter(s=>s.req).map(s=>{const n=os.filter(o=>o.sujet===s.id).length;const st=n?'ok':(S.checks[ckey(opId,batId,s.id)]||null);return {s,n,st}});
+  const pts=rel.filter(s=>s.req).map(s=>{const n=os.filter(o=>o.sujet===s.id).length;const st=n?'ok':(S.checks[ckey(opId,batId,s.id)]||(zs.some(z=>(z.so||[]).includes(s.id))&&!zs.some(z=>s.z.includes(z.t)&&!(z.so||[]).includes(s.id))?'so':null));return {s,n,st}});
   return {l,pts,done:pts.filter(p=>p.st).length,tot:pts.length,os};
  }).filter(Boolean);
 }
@@ -377,7 +382,11 @@ function migrate(){
  return ch;
 }
 function delObs(o){(o.photos||[]).forEach(p=>ddel('blobs',p));if(o.audio)ddel('blobs',o.audio);S.obs=S.obs.filter(x=>x!==o);save()}
-function cleanEmpty(){const o=ob();if(o&&!o.sujet&&!(o.photos||[]).length&&!o.note&&!o.audio)delObs(o)}
+const obsEmpty=o=>!(o.photos||[]).length&&!o.note&&!o.audio&&!(o.cons||[]).length&&!Object.values(o.val||{}).some(v=>v)&&!o.descAutre&&!o.dzAutre&&!(o.trav||[]).length;
+function cleanEmpty(){const o=ob();if(o&&obsEmpty(o))delObs(o)}
+function obsSum(x){const s=SJ[x.sujet];const dz=[...(x.cons||[]).filter(isDz).map(cl),...(x.dzAutre?[x.dzAutre]:[])];
+ const vals=s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l} ${x.val[f.k]} ${f.u}`):[];const d=[...(x.cons||[]).filter(c=>!isDz(c)),...(x.descAutre?[x.descAutre]:[]),...vals];
+ return {dz,d,txt:dz.length?dz.join(', ')+(x.prio?' · '+x.prio:''):(d.join(', ')||(x.note?'« '+x.note.slice(0,60)+' »':'photo'))}}
 
 /* ============ PHOTOS ============ */
 const urls={};
@@ -472,15 +481,33 @@ function vVisite(){
   <div class="row"><button class="btn ghost" data-act="prevz" aria-label="Lieu précédent" style="flex:0 0 64px">◀</button><button class="btn ghost" data-act="nextz">Lieu suivant ▶</button></div>
  </div>
  <div class="main">
-  <div class="row"><div class="h">Dans ce lieu</div><div class="sp"></div><div class="mut">${inz.length} obs.</div></div>
-  ${inz.length?inz.slice().reverse().map(cardObs).join(''):'<div class="empty">Aucune observation ici. Prends une photo ou choisis un élément ci-dessous.</div>'}
-  ${z?`<div class="sec">Éléments — sans photo</div><div class="pills">${pillGroups(sugFor(z),null,'quick')}</div>`:''}
+  ${z?themeList(z,inz):'<div class="empty">Choisis un lieu.</div>'}
  </div>
  <div class="bar">
   <button class="sq" data-act="todo">${todo}<span>à classer</span></button>
   <button class="cam" data-act="shoot" aria-label="Prendre une photo" ${z?'':'disabled'}>${IC.cam}</button>
   <button class="sq" data-act="cov">${ok}/${cov.length}<span>lots ${esc((batOf(o.id,cb)||{}).nom||'')}</span></button>
  </div>`;
+}
+function themeList(z,inz){
+ const sug=z.t==='aut'?[]:sugFor(z);const so=z.so||[];
+ const unc=inz.filter(x=>!x.sujet);const other=inz.filter(x=>x.sujet&&!sug.some(s=>s.id===x.sujet));
+ const seen=sug.filter(s=>so.includes(s.id)||inz.some(x=>x.sujet===s.id)).length;
+ let h=`<div class="row"><div class="h sp">Thèmes du lieu</div><div class="mut">${seen} / ${sug.length} vus</div></div>
+  <div class="prog" style="width:100%"><i style="width:${sug.length?Math.round(seen/sug.length*100):0}%;background:#16A34A"></i></div>`;
+ if(unc.length)h+=`<div class="sec">Photos à classer (${unc.length})</div>`+unc.map(cardObs).join('');
+ const row=(s,lst)=>{const isSo=so.includes(s.id)&&!lst.length;const sums=lst.map(obsSum);const anyDz=sums.some(q=>q.dz.length);const ph=lst.reduce((a,x)=>a+(x.photos||[]).length,0);
+  const cls=isSo?'so':anyDz?'dz':lst.length?'ok':'';
+  const sub=isSo?'sans objet':lst.length===1?sums[0].txt:lst.length?lst.length+' constats':'à voir';
+  let r=`<button class="th ${cls}" data-act="theme" data-s="${s.id}"><span class="dot ${cls}"></span><span style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:15px">${esc(s.l)}</span><span class="mut" style="${anyDz?'color:#9A3412':''};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span>${ph?`<span class="tag">${ph} photo${ph>1?'s':''}</span>`:''}<span style="transform:rotate(-90deg);display:flex;color:#71717A">${IC.chev}</span></button>`;
+  if(lst.length>1)r+=lst.map((x,i)=>`<button class="sub" data-act="openob" data-id="${x.id}"><span class="mut" style="flex:1;${sums[i].dz.length?'color:#9A3412':''}">#${obNum(x)} · ${esc(sums[i].txt)}</span>${(x.photos||[]).length?`<span class="tag">${x.photos.length}</span>`:''}</button>`).join('');
+  return r};
+ for(const l of LOTS){const g=sug.filter(s=>s.lot===l.id);if(!g.length)continue;
+  h+=`<div class="sec">${esc(l.n)}</div>`+g.map(s=>row(s,inz.filter(x=>x.sujet===s.id))).join('')}
+ const oth=[...new Set(other.map(x=>x.sujet))];
+ if(oth.length)h+=`<div class="sec">Autres éléments</div>`+oth.map(id=>row(SJ[id],inz.filter(x=>x.sujet===id))).join('');
+ h+=`<button class="btn" data-act="otherel" style="flex:0 0 auto;margin-top:6px">+ Autre élément (hors liste)</button>`;
+ return h;
 }
 function cardObs(x){
  const s=SJ[x.sujet];const dz=[...(x.cons||[]).filter(isDz).map(cl),...(x.dzAutre?[x.dzAutre]:[])];
@@ -512,7 +539,7 @@ function vFiche(){
   <div class="row"><button class="back" data-act="closefiche">${IC.back}${U.ret==='cov'?'Couverture':esc(z?(z.cage?'Cage '+z.cage+' › ':'')+z.n:'')}</button><div class="sp"></div><span class="small">Obs. #${obNum(x)}</span></div>
  </div>
  <div class="photos">
-  ${x.photos.map((p,i)=>`<div class="ph"><img data-p="${p}" alt="Photo ${i+1}"><button data-act="rmph" data-i="${i}" aria-label="Retirer la photo">×</button></div>`).join('')}
+  ${x.photos.map((p,i)=>`<div class="ph" style="width:min(240px,62vw)"><img data-p="${p}" alt="Photo ${i+1}" style="width:100%;max-width:none"><button data-act="rmph" data-i="${i}" aria-label="Retirer la photo">×</button><input class="cap" data-cap="${p}" placeholder="Légende de la photo" value="${esc((x.cap||{})[p]||'')}"></div>`).join('')}
   <button class="addph" data-act="addph">${x.photos.length?'+ photo<br>même élément':'+ Ajouter<br>une photo'}</button>
  </div>
  <div class="main">
@@ -547,6 +574,7 @@ function vFiche(){
     <div class="seg">${PRIO.map(p=>`<button class="${t.ech===p?'on':''}" data-act="travech" data-i="${i}" data-p="${p}">${p}</button>`).join('')}</div>
     <div class="fld"><label for="tc_${i}" style="font-weight:400" class="mut">Estimation HT${t.ech?' · '+ECH[t.ech]:''}</label><input id="tc_${i}" class="in num" inputmode="numeric" data-tc="${i}" value="${esc(t.cout||'')}"><span class="mut">€</span></div></div>`).join('')}
   </div>`:'<div class="mut">Sans élément, l\'observation reste « à classer ». Tu pourras la ranger plus tard.</div>'}
+  ${s?`<div class="row"><button class="btn" data-act="addconst">+ Autre constat « ${esc(s.l)} »</button>${obsEmpty(x)?`<button class="btn" data-act="soel">Sans objet ici</button>`:''}</div>`:''}
   <div class="sec">Note (facultatif)</div>
   <textarea class="in" data-note placeholder="Précision, localisation…">${esc(x.note||'')}</textarea>
   <div class="row">
@@ -827,7 +855,7 @@ const A={
  cbat(el){U.cbat=el.dataset.b;U.lot=null;render()},
  shoot(){shoot('new')},
  addph(){shoot('add')},
- quick(el){U.pickEl=false;const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null,niv:NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
+ quick(el){U.pickEl=false;U.ret=U.view==='cov'?'cov':null;const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null,niv:NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
  openob(el){U.ret=el.dataset.ret||null;U.pickEl=false;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
  info(){go('info')},
  compte(){U.from=U.view;go('compte')},
@@ -848,6 +876,13 @@ const A={
  async iatest(){U.testing=true;U.testRes=null;render();try{const t=await callAI('Réponds uniquement par ce JSON : {"ok":true}',[]);U.testRes={ok:true,msg:'Connexion OK ('+(CFG.model||AIM[CFG.prov])+') : '+t.slice(0,60)}}catch(e){U.testRes={ok:false,msg:e.message}}U.testing=false;render()},
  dict(){if(U.dict){U.dict.stop();return}const r=new SR();r.lang='fr-FR';r.interimResults=false;r.continuous=false;const id=U.ob;r.onresult=e=>{const t=[...e.results].map(q=>q[0].transcript).join(' ');const x=S.obs.find(o=>o.id===id);if(x){x.note=(x.note?x.note.trim()+' ':'')+t;save()}};r.onend=()=>{U.dict=null;render()};r.onerror=e=>{toast('Dictée : '+e.error)};U.dict=r;r.start();render()},
  pickel(){U.pickEl=true;render()},
+ theme(el){const z=zone(U.zone);const sid=el.dataset.s;const lst=obsOf(U.op).filter(x=>x.zone===U.zone&&x.sujet===sid);
+  if(z.so&&z.so.includes(sid)){z.so=z.so.filter(q=>q!==sid);save()}
+  if(lst.length){U.ret=null;U.pickEl=false;return go('fiche',{ob:lst[0].id,showAll:false})}
+  A.quick({dataset:{s:sid}})},
+ otherel(){const z=zone(U.zone);const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:null,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};S.obs.push(o);save();U.pickEl=true;go('fiche',{ob:o.id,showAll:true})},
+ addconst(){const x=ob();if(x.rec)return;cleanEmpty();A.quick({dataset:{s:x.sujet}})},
+ soel(){const x=ob();const z=zone(x.zone);z.so=[...new Set([...(z.so||[]),x.sujet])];delObs(x);U.view='visite';save();render()},
  trav(el){const x=ob();x.trav=x.trav||[];const t=el.dataset.t;const i=x.trav.findIndex(q=>q.l===t);if(i>=0)x.trav.splice(i,1);else x.trav.push({l:t,ech:hasDz(x)?'Court terme':'Moyen terme',cout:''});x.prio=bestEch(x);save();render()},
  travadd(){const x=ob();const v=($('#travnew').value||'').trim();if(!v)return;x.trav=x.trav||[];x.trav.push({l:v,ech:'Moyen terme',cout:''});x.prio=bestEch(x);save();render()},
  travdel(el){const x=ob();x.trav.splice(+el.dataset.i,1);x.prio=bestEch(x);save();render()},
@@ -857,7 +892,7 @@ const A={
  cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;x.cons=x.cons.includes(c)?x.cons.filter(q=>q!==c):[...x.cons,c];save();render()},
  prio(el){const x=ob();x.iaCheck=false;x.prio=x.prio===el.dataset.p?null:el.dataset.p;save();render()},
  port(el){ob().port=el.dataset.p;ob().iaCheck=false;save();render()},
- rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);ddel('blobs',p);save();render()},
+ rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);if(x.cap)delete x.cap[p];ddel('blobs',p);save();render()},
  rmaudio(){const x=ob();ddel('blobs',x.audio);x.audio=null;save();render()},
  async rec(){
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const ch=[];
@@ -910,6 +945,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('input',e=>{
  const t=e.target;const x=ob();
  if(t.dataset.note!==undefined&&x){x.note=t.value;save()}
+ if(t.dataset.cap&&x){x.cap=x.cap||{};x.cap[t.dataset.cap]=t.value;save();return}
  if(t.dataset.fx&&x){const had=hasDz(x);x[t.dataset.fx]=t.value;x.iaCheck=false;save();if(had!==hasDz(x))softRender();return}
  if(t.dataset.tc!==undefined&&x){x.trav[+t.dataset.tc].cout=t.value.replace(/[^0-9 ]/g,'').trim();save();return}
  if(t.dataset.opf){op()[t.dataset.opf]=t.value;save();return}
@@ -1134,7 +1170,7 @@ async function buildPdf(o,onProg){
  const os=obsOf(o.id),BS=bats(o.id),zs=zonesOf(o.id);
  const logo=await urlData('logo.png').catch(()=>null),icon=await urlData('logo-icon.png').catch(()=>null);
  // photos
- const allPh=os.flatMap(x=>(x.photos||[]).map((p,i)=>({x,p,num:obNum(x)+'.'+(i+1)})));
+ const allPh=os.flatMap(x=>(x.photos||[]).map((p,i)=>({x,p,num:obNum(x)+'.'+(i+1),cap:(x.cap||{})[p]||''})));
  let done=0;for(const a of allPh){a.img=await pdfImg(a.p);done++;onProg&&onProg(done,allPh.length)}
  const phOf=x=>allPh.filter(a=>a.x===x&&a.img);
  const bn=id=>{const z=zone(id);return z&&z.bat?(batOf(o.id,z.bat)||{}).nom:'Commun'};
@@ -1251,7 +1287,7 @@ async function buildPdf(o,onProg){
   const pr=[];{const G={};for(const x of lo)for(const t of x.trav||[]){const k=t.l+'|'+(t.ech||'');(G[k]=G[k]||{t,xs:[],c:0});G[k].xs.push(x);G[k].c+=parseInt(String(t.cout).replace(/\s/g,''))||0}
    for(const g of Object.values(G).sort((a,b)=>PRIO.indexOf(a.t.ech)-PRIO.indexOf(b.t.ech)))pr.push({badge:g.t.ech||'À planifier',text:g.t.l+(g.c?' — '+g.c.toLocaleString('fr-FR').replace(/[  ]/g,' ')+' € HT':'')+(BS.length>1||g.xs.length>1?'\n'+whereG(g.xs):'')})}
   box('Priorités recommandations de travaux',pr,'pink');
-  const items=lo.slice().sort((a,b)=>(dzOf(b).length?1:0)-(dzOf(a).length?1:0)).flatMap(x=>phOf(x).map(a=>({...a,c1:dzOf(x).length?'Entretien général et désordres /':SJ[x.sujet].l+' /',c2:(dzOf(x).length?dzOf(x).join(', '):descOf(x))+' – '+lieu(x)})));
+  const items=lo.slice().sort((a,b)=>(dzOf(b).length?1:0)-(dzOf(a).length?1:0)).flatMap(x=>phOf(x).map(a=>({...a,c1:dzOf(x).length?'Entretien général et désordres /':SJ[x.sujet].l+' /',c2:(a.cap?a.cap+' – ':'')+(dzOf(x).length?dzOf(x).join(', '):descOf(x))+' – '+lieu(x)})));
   if(items.length){y+=1;grid(items,3,46,true)}
  }
  // ---------- syndic, lieux, à classer ----------
@@ -1262,7 +1298,7 @@ async function buildPdf(o,onProg){
  const td=os.filter(x=>!x.sujet);if(td.length){need(70);h2('Observations non classées');grid(td.flatMap(x=>phOf(x).map(a=>({...a,c1:'À classer /',c2:(x.note||x.aiDesc||'')+' – '+lieu(x)}))),3,46,true)}
  // ---------- annexe photos ----------
  const ann=allPh.filter(a=>a.img);
- if(ann.length){newPage();toc.push(['TOUTES LES PHOTOS',doc.getNumberOfPages()]);font('bold',10,[25,25,25]);txt('TOUTES LES PHOTOS',M,y);doc.setDrawColor(200,200,200);doc.line(M,y+2.5,W-M,y+2.5);y+=6;grid(ann,2,78,false)}
+ if(ann.length){ann.forEach(a=>{a.c1='';a.c2=a.cap});newPage();toc.push(['TOUTES LES PHOTOS',doc.getNumberOfPages()]);font('bold',10,[25,25,25]);txt('TOUTES LES PHOTOS',M,y);doc.setDrawColor(200,200,200);doc.line(M,y+2.5,W-M,y+2.5);y+=6;grid(ann,2,72,true)}
  // ---------- sommaire ----------
  doc.setPage(tocPage);y=20;font('bold',15,NAVY);txt('SOMMAIRE',M,y);y+=12;
  for(const [t,p] of toc){font(/^\d/.test(t)?'normal':'bold',10.5,[35,35,35]);txt(t,M+2,y);txt(String(p),W-M,y,{align:'right'});doc.setDrawColor(225,225,225);doc.setLineWidth(0.2);doc.line(M,y+2.5,W-M,y+2.5);y+=9}
@@ -1321,9 +1357,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
   const bl=BS.length>1&&bs.length===BS.length&&!bs.includes('Commun')?'Tous les bâtiments ('+BS.length+')':bs.join(', ');
   return `<b>${esc(bl)}</b> · ${esc(lieux.slice(0,6).join(' ; '))}${lieux.length>6?' …':''}`};
  const grp=g=>{const r=row(g[0]);const notes=[...new Set(g.map(x=>x.note).filter(Boolean))];const ia=g.find(x=>x.aiDesc);
-  const ph=g.flatMap(x=>files[x.id]).filter(f=>f.endsWith('.jpg')).slice(0,8);const au=g.flatMap(x=>files[x.id]).filter(f=>!f.endsWith('.jpg'));
+  const ph=g.flatMap(x=>files[x.id]).filter(f=>f.endsWith('.jpg')).slice(0,8);const caps=g.flatMap(x=>Object.values(x.cap||{}).filter(Boolean));const au=g.flatMap(x=>files[x.id]).filter(f=>!f.endsWith('.jpg'));
   return `<div class="o"><div>${where(g)} · <span class="m">${esc(r.portee)} · #${g.map(obNum).join(', #')}</span>${r.priorite?` · <span class="d">${esc(r.priorite)}</span>`:''}</div>
-  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${(g[0].trav||[]).length?`<div><b>Préconisations :</b> ${esc(g[0].trav.map(t=>t.l+(t.ech?' – '+t.ech:'')).join(' ; '))}${g.some(x=>(x.trav||[]).some(t=>t.cout))?` <span class="m">(${esc(g.map(x=>(x.trav||[]).reduce((a,t)=>a+(parseInt(String(t.cout).replace(/\s/g,''))||0),0)).reduce((a,b)=>a+b,0).toLocaleString('fr-FR'))} € HT au total)</span>`:''}</div>`:''}${notes.map(n=>`<div class="m">${esc(n)}</div>`).join('')}${ia?`<div class="m">IA : ${esc(ia.aiDesc)}${g.some(x=>x.iaCheck)?' <b>(non vérifié)</b>':''}</div>`:''}
+  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${(g[0].trav||[]).length?`<div><b>Préconisations :</b> ${esc(g[0].trav.map(t=>t.l+(t.ech?' – '+t.ech:'')).join(' ; '))}${g.some(x=>(x.trav||[]).some(t=>t.cout))?` <span class="m">(${esc(g.map(x=>(x.trav||[]).reduce((a,t)=>a+(parseInt(String(t.cout).replace(/\s/g,''))||0),0)).reduce((a,b)=>a+b,0).toLocaleString('fr-FR'))} € HT au total)</span>`:''}</div>`:''}${notes.map(n=>`<div class="m">${esc(n)}</div>`).join('')}${caps.length?`<div class="m">Photos : ${esc(caps.join(' ; '))}</div>`:''}${ia?`<div class="m">IA : ${esc(ia.aiDesc)}${g.some(x=>x.iaCheck)?' <b>(non vérifié)</b>':''}</div>`:''}
   <div class="g">${ph.map(f=>`<a href="${f}"><img src="${f}" alt=""></a>`).join('')}${au.map(f=>`<audio controls src="${f}"></audio>`).join('')}</div></div>`};
  const block=x=>grp([x]);
  const lotsUsed=LOTS.filter(l=>covB.some(({c})=>c.some(q=>q.l.id===l.id))||os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id));
