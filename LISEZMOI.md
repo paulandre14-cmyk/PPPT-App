@@ -1,0 +1,48 @@
+# PPPT Terrain – prototype
+
+Appli web installable (PWA) pour les relevés de terrain PPPT. Fonctionne hors ligne. Les données restent sur le téléphone.
+
+## Mise en ligne gratuite (GitHub Pages, ~5 min)
+
+1. Sur github.com, crée un dépôt **public** nommé `pppt-terrain`.
+2. « Add file › Upload files » : glisse **tous les fichiers de ce dossier** (index.html, sw.js, manifest.json, jszip.min.js, icon-192.png, icon-512.png), puis « Commit changes ».
+3. Settings › Pages › Source : « Deploy from a branch », branche `main`, dossier `/ (root)` › Save.
+4. Après 1 à 2 min, l'adresse est : `https://<ton-compte>.github.io/pppt-terrain/`
+
+GitHub Pages ne publie que le code de l'appli. Tes photos et relevés ne quittent jamais le téléphone.
+
+## Installation sur Android
+
+1. Ouvre l'adresse dans **Chrome**.
+2. Menu ⋮ › « Ajouter à l'écran d'accueil » › « Installer ».
+3. Lance l'appli depuis son icône une fois avec du réseau. Elle fonctionne ensuite sans réseau.
+
+## Utilisation
+
+- **Zone active** : choisis-la ou crée-la en haut de l'écran (types : Logement, Cage, Sous-sol…). Les sujets proposés dépendent du type de zone.
+- **Gros bouton photo** : ouvre l'appareil photo, puis la fiche rapide (sujet, mesure, constats, priorité, communs / privatif, note texte ou vocale).
+- **Classer plus tard** : la photo va dans « à classer ».
+- **Fiche op. / syndic** (bouton en haut de la visite) : le descriptif du bâtiment (année, niveaux, logements…) et 16 questions au syndic (contrats, diagnostics, ravalement…), chacune avec un statut À demander / Demandé / Reçu / Sans objet et une réponse. « Copier la liste » prépare le texte du mail au syndic.
+- **Couverture** : avancement par lot. Pour un point non vu, indique Absent / Inaccessible / À demander au syndic / Sans objet.
+- **Export** : un ZIP contenant `rapport.html` (relevé illustré, ouvrable sur PC), `observations.csv` (Excel), `syndic.csv`, `donnees.json` et les photos renommées par lot. Tu peux le partager vers Drive ou par mail, ou le télécharger.
+
+## IA (facultatif)
+
+Écran d'accueil › bouton « IA : off » › choisis un fournisseur, colle ta clé, puis « Tester la connexion ».
+
+- **Gemini** (gratuit) : clé sur https://aistudio.google.com › Get API key. Le nombre de requêtes par jour est limité. En offre gratuite, Google peut réutiliser les photos envoyées. Pour des photos de clients, passe en palier payant (quelques centimes).
+- **Claude** (payant) : clé sur https://console.anthropic.com (crédit prépayé). Les données envoyées par l'API ne servent pas à l'entraînement par défaut.
+
+Ce que fait l'IA (seulement avec du réseau) :
+- **Analyse auto après photo** : propose le sujet, les constats, la portée, une priorité et une description. Les mesures ne sont reprises que si elles sont lisibles sur la photo ou dictées. Une alerte de seuil est ajoutée si besoin. Le résultat est marqué « IA · à vérifier » jusqu'à ce que tu le valides. Si tu as déjà choisi le sujet, l'IA ne l'écrase pas.
+- **« Classer tout avec l'IA »** dans « à classer » : traite en lot les photos prises en rafale. Utile au retour au bureau.
+- **« Dicter dans la note »** : dictée Android (Google) transformée en texte, que l'IA prend en compte.
+
+La clé reste dans le téléphone : elle n'est jamais exportée et n'est pas sur GitHub. Tu peux la révoquer à tout moment depuis la console du fournisseur.
+
+## À savoir (prototype)
+
+- Pas de synchronisation ni de sauvegarde automatique : **exporte en fin de visite**.
+- Ne pas vider les données de Chrome pour ce site : cela efface les relevés.
+- Pour mettre à jour l'appli, remplace `index.html` sur GitHub. Si besoin, augmente aussi `pppt-v1` dans `sw.js`.
+- Le référentiel (lots, sujets, constats, mesures) se trouve en tête du script de `index.html`, dans le tableau `SUJ`, et se modifie facilement.

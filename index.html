@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18181B">
+<title>PPPT Terrain</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#18181B;--mut:#52525B;--line:#E4E4E7;--bg:#F4F4F5;--card:#fff;--acc:#C2410C;--acc2:#FFF7ED;--ok:#166534;--okb:#DCFCE7;--warn:#92400E;--warnb:#FEF3C7;--bad:#991B1B;--badb:#FEE2E2;--info:#3730A3;--infob:#E0E7FF}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{min-height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;background:var(--bg)}
+.top{background:var(--ink);color:#FAFAFA;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:0;z-index:5}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.small{font-size:13px;color:#A1A1AA}
+.mut{color:var(--mut);font-size:13px}
+.ttl{font-size:20px;font-weight:700;line-height:1.2}
+.back{background:none;border:none;color:#FAFAFA;font-size:15px;padding:6px 0;min-height:40px;display:flex;align-items:center;gap:4px}
+.zonebtn{display:flex;justify-content:space-between;align-items:center;background:#27272A;border:1px solid #3F3F46;border-radius:12px;padding:12px 14px;color:#FAFAFA;text-align:left;width:100%}
+.main{flex:1;padding:14px 14px 120px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;border:1px solid transparent;width:100%;text-align:left}
+.card.alert{border-color:#FB923C}
+.card.todo{border:1.5px dashed #A1A1AA}
+.thumb{width:56px;height:56px;border-radius:8px;background:#D4D4D8;object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)}
+.h{font-size:15px;font-weight:600}
+.sec{font-size:13px;font-weight:600;color:#3F3F46;margin-top:6px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid #D4D4D8;background:#fff;font-size:14px}
+.pill.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.pill.dash{border-style:dashed;background:transparent;color:var(--mut)}
+.chip{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid #D4D4D8;background:#fff;font-size:14px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.dz.on{background:var(--acc);border-color:var(--acc)}
+.tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--bg);color:#3F3F46;white-space:nowrap}
+.t-lot{background:#DBEAFE;color:#1E3A8A}.t-bad{background:var(--badb);color:var(--bad)}.t-ok{background:var(--okb);color:var(--ok)}.t-warn{background:var(--warnb);color:var(--warn)}.t-info{background:var(--infob);color:var(--info)}
+.seg{display:flex;gap:4px;background:#E4E4E7;border-radius:10px;padding:4px}
+.seg button{flex:1;min-height:38px;border:none;border-radius:8px;background:transparent;font-size:13px;color:#3F3F46}
+.seg button.on{background:var(--ink);color:#fff;font-weight:600}
+.box{background:var(--card);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.fld{display:flex;align-items:center;gap:8px}
+.fld label{flex:1;font-weight:600;font-size:15px}
+.in{min-height:46px;border:1px solid #D4D4D8;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;width:100%}
+.num{width:110px;text-align:right;font-weight:700;font-size:18px}
+textarea.in{padding:10px 12px;min-height:80px;resize:vertical}
+.alertline{font-size:13px;font-weight:600;color:#9A3412}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:6;max-width:560px;margin:0 auto}
+.btn{min-height:52px;border-radius:12px;border:1px solid #D4D4D8;background:#fff;font-size:15px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;flex:1}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.btn.ghost{border-color:#3F3F46;background:transparent;color:#E4E4E7;min-height:44px}
+.btn.danger{color:var(--bad);border-color:#FCA5A5;flex:0 0 auto}
+.cam{width:84px;height:84px;border-radius:999px;background:var(--acc);border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #FFEDD5;flex:0 0 auto}
+.sq{width:64px;height:56px;border-radius:14px;border:1px solid #D4D4D8;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:0 0 auto}
+.sq span{font-size:10px;font-weight:500;color:var(--mut)}
+.photos{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;background:#27272A;scroll-snap-type:x mandatory}
+.ph{position:relative;flex:0 0 auto;scroll-snap-align:start}
+.ph img{height:180px;max-width:300px;border-radius:10px;display:block;object-fit:cover;background:#3F3F46}
+.ph button{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:999px;border:none;background:rgba(24,24,27,.8);color:#fff;font-size:18px;line-height:1}
+.addph{flex:0 0 auto;width:110px;height:180px;border-radius:10px;border:1.5px dashed #71717A;background:transparent;color:#E4E4E7;font-size:14px}
+.lotrow{background:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;border:none;width:100%;text-align:left}
+.prog{width:90px;height:6px;border-radius:3px;background:#E4E4E7;overflow:hidden;flex-shrink:0}.prog i{display:block;height:6px}
+.pt{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.zitem{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:6px 6px 6px 12px}
+.zitem.on{outline:2px solid var(--ink)}
+.zitem .nm{flex:1;min-height:40px;display:flex;flex-direction:column;justify-content:center;background:none;border:none;text-align:left;padding:0}
+.ic{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px;flex:0 0 auto}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:24px 12px;background:#fff;border-radius:12px}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
+.aib{background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ai{background:#4338CA;border-color:#4338CA;color:#fff;font-weight:600}
+.t-ai{background:#E0E7FF;color:#3730A3}
+.rec{color:#fff;background:#DC2626;border-color:#DC2626}
+audio{width:100%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden>
+<script src="jszip.min.js"></script>
+<script>
+{
+/* ============ RÉFÉRENTIEL ============ */
+const LOTS=[
+ ['structure','Structure'],['toiture','Toiture'],['facades','Façades'],['fenetres','Fenêtres et occultations'],
+ ['caves','Caves'],['ventilation','Ventilation'],['eau','Eau froide'],['evac','Évacuation EU / EV / EP'],
+ ['elec','Électricité'],['gaz','Gaz'],['chauffage','Production chauffage / ECS'],['circulations','Circulations intérieures'],
+ ['locaux','Locaux communs / OM'],['incendie','Sécurité incendie']
+].map(([id,n])=>({id,n}));
+const LOTN=Object.fromEntries(LOTS.map(l=>[l.id,l.n]));
+const ZT={ext:'Extérieurs',fac:'Façade',toit:'Toiture',ss:'Sous-sol',loc:'Local commun',chf:'Chaufferie',cage:"Cage d'escalier",log:'Logement',aut:'Autre'};
+const DEFZ=[['ext','Extérieurs / abords'],['fac','Façade principale'],['fac','Façade arrière'],['toit','Toiture'],['ss','Sous-sol'],['loc','Local OM'],['loc','Local vélos'],['chf','Chaufferie'],['cage','Cage A'],['log','Logement 1']];
+// [id, lot, libellé, zones, requis, constats ('!' = désordre), champs]
+const SUJ=[
+ ['st_gen','structure','Structure porteuse','fac ss cage',1,['Béton','Maçonnerie','!Fissure','!Éclat / fer apparent']],
+ ['st_pl','structure','Planchers','ss cage log',1,['Béton','Bois','!Fissure','!Flèche']],
+ ['to_couv','toiture','Couverture','toit ext',1,['Tuiles mécaniques','Ardoise','Zinc','Étanchéité','!Mousse','!Éléments cassés / déplacés','!Faîtage dégradé']],
+ ['to_charp','toiture','Charpente','toit',1,['Bois','Béton','!Humidité','!Attaque insectes']],
+ ['to_isol','toiture','Isolation combles','toit',1,['Soufflé','En rouleaux','Absent'],[{k:'ep',l:'Épaisseur',u:'cm'}]],
+ ['to_ep','toiture','Gouttières / descentes EP','toit fac ext',1,['Zinc','PVC','Fonte','!Fuite','!Corrosion','!Obstruées']],
+ ['fa_enduit','facades','Enduit / revêtement','fac',1,['Enduit ciment','Enduit chaux','Pierre','Brique','!Fissures','!Décollement',"!Traces d'humidité",'!Salissures']],
+ ['fa_isol','facades','Isolation façade','fac',1,['Sans isolation','ITE','ITI']],
+ ['fa_soub','facades','Soubassement','fac ext',0,['!Fissuration','!Humidité remontante','!Enduit dégradé']],
+ ['fa_can','facades','Caniveaux pied de façade','ext fac',0,['!Dégradés','!Contre-pente','!Obstrués']],
+ ['fa_balc','facades','Balcons / loggias','fac log',0,['!Sous-face dégradée','!Fer apparent','!Étanchéité dégradée']],
+ ['fa_gc','facades','Garde-corps','fac log',0,['Métal','Maçonné','Vitré','!Hauteur insuffisante','!Rouille','!Fixation dégradée','!Barreaudage > 11 cm'],[{k:'h',l:'Hauteur',u:'m',min:1.0,ref:'1,00 m réglementaire',alert:'Hauteur insuffisante'}]],
+ ['fe_men','fenetres','Menuiseries','fac log cage ss',1,['Bois','PVC','Alu','Simple vitrage','Double vitrage','!Vitrage brisé','!Bois dégradé','!Joints dégradés']],
+ ['fe_occ','fenetres','Occultations','fac log',1,['Volets battants','Persiennes','Volets roulants','Absentes','!Dégradées']],
+ ['fe_porte','fenetres','Portes palières','cage log',0,['Bois','Métal','Blindée','!Peinture vieillissante']],
+ ['ca_infil','caves','Infiltrations','ss loc',0,['!Pied de mur','!Plafond','!Ponctuelles']],
+ ['ca_isol','caves','Isolant plancher haut','ss',1,['Absent','Flocage','Panneaux','!Isolant inflammable','!Flocage dégradé'],[{k:'ep',l:'Épaisseur',u:'cm'}]],
+ ['ca_cloi','caves','Cloisonnement caves','ss',0,['Briques','Bois','Grillage','!Dégradé']],
+ ['ca_ecl','caves','Éclairage sous-sol','ss',0,['Bouton poussoir / tempo','Détecteur','!Hors service']],
+ ['ca_vent','caves','Ventilation sous-sol','ss',0,['Naturelle','Mécanique','!Insuffisante']],
+ ['ve_vmc','ventilation','VMC / extraction','log toit',1,['Absente','Ventilation naturelle','VMC autoréglable','VMC hygro A','VMC hygro B','VMC gaz','!Bouches encrassées']],
+ ['ve_ea','ventilation',"Entrées d'air",'log',0,['Présentes','Absentes','!Obstruées']],
+ ['ve_cond','ventilation','Conduits','log toit',0,['Individuels','Shunt','Tirage naturel']],
+ ['ea_cpt','eau','Compteur général','ss ext',1,['Localisé','!Fuite']],
+ ['ea_van','eau','Vannes / colonnes','ss cage',1,['Une par cage','!Rouille','!Fuite','!Grippée']],
+ ['ea_dist','eau','Distribution / matériaux','ss cage log',0,['PE','Cuivre','Acier galva','Plomb suspecté']],
+ ['ea_div','eau','Compteurs divisionnaires','log cage',0,['Présents','Absents','Télérelève']],
+ ['ev_chute','evac','Chutes EU / EV','ss log cage',1,['Fonte','PVC','En gaine','Apparentes','!Fuite','!Corrosion']],
+ ['ev_pied','evac','Pieds de chute','ss ext',0,['Fonte','PVC','!Abîmé','!Fuite']],
+ ['ev_ep','evac','Réseau EP','ext fac',0,['Séparatif','Unitaire','!Regard dégradé']],
+ ['el_tab','elec','Tableau parties communes','ss cage loc',1,['Présent','!Non conforme','!Non protégé']],
+ ['el_col','elec','Colonne montante','cage',1,['En gaine','Apparente','!Vétuste']],
+ ['el_ecl','elec','Éclairage communs','cage ss ext',0,['Minuterie','Détecteurs','!Hors service']],
+ ['el_cpt','elec','Comptage','cage log ss',0,['Sur palier','En gaine','En logement','Linky']],
+ ['el_log','elec','Installation logement','log',0,['Tableau récent','!Tableau vétuste','!Prises non conformes']],
+ ['ga_liv','gaz','Point de livraison','ext fac ss',1,['En pied de façade','En sous-sol','Absent']],
+ ['ga_col','gaz','Colonne / arrivée','cage log ss',1,['En gaine','Apparente','Cuivre','Acier','Robinet de coupure présent','!Robinet absent','!Corrosion']],
+ ['ga_chau','gaz','Chaudière individuelle','log',0,['Condensation','Basse température','Standard','Ventouse','!Vétuste']],
+ ['ch_prod','chauffage','Production chauffage','log chf',1,['Individuelle gaz','Individuelle électrique','Collective','PAC']],
+ ['ch_ecs','chauffage','Production ECS','log chf',1,['Chaudière mixte','Ballon électrique','Collective','Thermodynamique']],
+ ['ch_em','chauffage','Émetteurs','log',0,['Radiateurs fonte','Radiateurs acier','Convecteurs','Plancher chauffant','Robinets thermostatiques']],
+ ['ch_chf','chauffage','Chaufferie','chf ss',0,['Absente','Gaz','Fioul','!Vétuste']],
+ ['ci_rev','circulations','Revêtements','cage',1,['Sol vinyle','Carrelage','Peinture murs','!Usure','!Peinture dégradée']],
+ ['ci_vit','circulations','Vitrages cage','cage',0,['Simple vitrage','Double vitrage','!Vitrage brisé']],
+ ['ci_gc','circulations','Garde-corps escalier','cage',0,['Métal','Bois','!Fixation dégradée']],
+ ['ci_acc','circulations','Accès / PMR','cage ext',1,['Accessible','Non accessible','Digicode','Interphone']],
+ ['ci_bal','circulations','Boîtes aux lettres','cage',0,['RDC','Extérieur','!Dégradées']],
+ ['lo_om','locaux','Local OM','loc ss ext',1,['Commun','Par entrée','!Encombré','!Ventilation absente']],
+ ['lo_vo','locaux','Vide-ordures','cage loc',0,['Condamné','En service','!Odeurs']],
+ ['lo_velo','locaux','Local vélos / séchoir','loc ss',0,['!Encombré','!Humidité']],
+ ['in_fam','incendie',"Famille d'habitation",'ext',1,['1re famille','2e famille','3e famille A','3e famille B','4e famille']],
+ ['in_ext','incendie','Extincteurs','ss cage loc',1,['Présents','Absents','!Contrôle dépassé']],
+ ['in_desf','incendie','Désenfumage','cage',1,['Absent','Lanterneau','Ouvrant','!Commande HS']],
+ ['in_plan','incendie',"Plan d'évacuation",'cage',1,['Présent','!Absent']],
+ ['in_baes','incendie','BAES / éclairage sécurité','cage ss',0,['Présents','Absents','!Hors service']],
+ ['in_cf','incendie','Portes CF / recoupements','ss cage',0,['Présentes','!Absentes','!Non fermantes']],
+ ['st_fond','structure','Fondations','ss ext',1,['Semelles','Radier','Pieux','Non observées']],
+ ['st_ref','structure','Refends','ss cage log',0,['Béton','Maçonnerie','!Fissure']],
+ ['fe_ete','fenetres',"Confort d'été",'log fac',0,['Protections solaires','Sans protection','!Surchauffe signalée']],
+ ['ca_usage','caves','Usages des locaux','ss',1,['Caves','Locaux OM','Local vélos','Séchoir','Chaufferie','Stationnement']],
+ ['ca_acces','caves','Accès sous-sol','ss',0,['Par les cages','Par l\'extérieur','!Porte dégradée','!Escalier dégradé']],
+ ['ve_det','ventilation','Détalonnage des portes','log',0,['Présent','Absent']],
+ ['ea_trav','eau','Traversées / gaines','cage ss log',0,['En gaine technique','Apparentes','!Calfeutrement absent']],
+ ['ev_dn','evac','Diamètres / raccords','ss cage',0,['DN 100','DN 125','DN 150','Raccords fonte','Raccords PVC','!Raccord fuyard']],
+ ['ev_coll','evac','Collecteur','ss ext',0,['En sous-sol','Enterré','Séparatif','Unitaire','!Fuite','!Corrosion']],
+ ['ev_gaine','evac','Gaine technique EU / EV','cage log',0,['Accessible','Non accessible','Trappe de visite']],
+ ['el_liv','elec','Point de livraison électrique','ext fac ss',1,['Coffret en pied de façade','En sous-sol','Poste de transformation']],
+ ['el_gaine','elec','Gaines techniques','cage',0,['Béton','Plâtre','Recoupement aux planchers','!Sans recoupement']],
+ ['el_secu','elec','Organes de sécurité','ss cage loc',0,['Disjoncteur général','Différentiels','!Absents','!Non accessibles']],
+ ['ga_cpt','gaz','Compteurs gaz','cage log ext ss',0,['Sur palier','En logement','Extérieur']],
+ ['ga_det','gaz','Détendeur','ext ss cage',0,['Présent','Non observé']],
+ ['ga_vg','gaz','Ventilation gaine gaz','cage',0,['Haute et basse','!Absente','!Obstruée']],
+ ['ch_reg','chauffage','Régulation','chf log',0,['Sonde T° extérieure','Thermostat d\'ambiance','Vannes en pied de colonne','Sans objet']],
+ ['ch_cpt','chauffage','Comptage chauffage / ECS','chf log cage',0,['Compteurs individuels','Répartiteurs','Absent']],
+ ['ci_therm','circulations','Thermique circulations','cage',1,['Non chauffées','Chauffées','!Inconfort d\'été']],
+ ['ci_risk','circulations','Matériaux à risque','cage ss',0,['Plomb suspecté','Amiante suspecté','Diagnostic transmis','Aucun diagnostic']],
+ ['ci_ve','circulations','Recharge VE','ext ss',0,['Présente','Absente','Pré-équipement']],
+ ['lo_cont','locaux','Conteneurs','loc ext',0,['Bacs roulants','Colonnes enterrées','!Nombre insuffisant'],[{k:'nb',l:'Nombre',u:'u.'}]],
+ ['in_risk','incendie','Locaux à risque CF / PF','ss loc chf',0,['Portes CF','Portes PF','!Non conformes','!Absentes']],
+ ['in_cs','incendie','Colonne sèche','cage ext',0,['Présente','Absente','Sans objet']],
+ ['in_acc','incendie','Accès pompiers','ext',1,['Voie échelle','Voie engins','!Accès difficile']],
+ ['in_igh','incendie','Réglementation IMH / IGH','ext',0,['Non concerné','IMH','IGH']],
+].map(([id,lot,l,z,req,c,f])=>({id,lot,l,z:z.split(' '),req:!!req,c,f:f||[]}));
+const SJ=Object.fromEntries(SUJ.map(s=>[s.id,s]));
+const SYN=[
+ ['construction','Date de construction / permis de construire'],['ravalement','Date et nature du dernier ravalement'],
+ ['combles','Isolation des combles (date, type)'],['travaux10','Travaux réalisés sur les 10 dernières années'],
+ ['votes','Travaux votés ou en cours'],['sinistres','Sinistres en cours (infiltrations, dégâts des eaux…)'],
+ ['dta','DTA / diagnostic amiante parties communes'],['plomb','CREP / diagnostic plomb (peintures, canalisations)'],
+ ['dpe','DPE collectif / audit énergétique'],['dtg','Diagnostic technique global (DTG)'],
+ ['ct_vmc','Contrat d\'entretien VMC'],['ct_chauf','Contrat d\'entretien chaufferie / chaudières'],
+ ['ct_incendie','Contrat sécurité incendie (extincteurs, désenfumage) et date du dernier contrôle'],
+ ['ct_vo','Vide-ordures / colonne sèche : contrôles quinquennaux'],['ct_eau','Contrat d\'entretien eau / compteurs'],
+ ['plans','Plans du bâtiment disponibles']
+].map(([id,l])=>({id,l}));
+const SYNST={dem:['À demander','t-bad'],env:['Demandé','t-warn'],recu:['Reçu','t-ok'],so:['Sans objet','']};
+const OPF=[['num','N° affaire'],['nom','Nom de l\'opération'],['adr','Adresse'],['bat','Bâtiment'],['syndic','Syndic (cabinet)'],
+ ['annee','Année de construction'],['niveaux','Niveaux (ex. R+3+C, 1 sous-sol)'],['logements','Nombre de logements'],['batiments','Nombre de bâtiments'],['parcelle','Surface de la parcelle (m²)']];
+const PRIO=['Urgent','Court terme','Moyen terme','Long terme'];
+const STAT={absent:['Absent','t-info'],inacc:['Inaccessible','t-warn'],syndic:['À demander au syndic','t-info'],so:['Sans objet','']};
+
+/* ============ STOCKAGE (IndexedDB) ============ */
+let db;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('pppt',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('blobs')};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=()=>rej(t.error)});
+const dget=(st,k)=>tx(st,'readonly',s=>s.get(k));
+const dput=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
+const ddel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+
+let S={ops:[],zones:[],obs:[],checks:{},syn:{}};
+let CFG={prov:'none',key:'',model:'',auto:true};
+const AIM={gemini:'gemini-3.5-flash',claude:'claude-haiku-5-5'};
+const AIBUSY=new Set();
+let U={view:'home',op:null,zone:null,ob:null,sheet:null,lot:null,showAll:false,rec:null,exp:null};
+let saveT;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>dput('kv','state',S).catch(e=>toast('Erreur de sauvegarde : '+e.message)),150)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const app=$('#app');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+/* ============ HELPERS DONNÉES ============ */
+const op=()=>S.ops.find(o=>o.id===U.op);
+const zonesOf=id=>S.zones.filter(z=>z.op===id);
+const zone=id=>S.zones.find(z=>z.id===id);
+const obsOf=id=>S.obs.filter(o=>o.op===id);
+const ob=()=>S.obs.find(o=>o.id===U.ob);
+const isDz=c=>c.startsWith('!');
+const cl=c=>c.replace(/^!/,'');
+const obNum=o=>obsOf(o.op).indexOf(o)+1;
+const hasDz=o=>o.sujet&&(o.cons||[]).some(isDz);
+function coverage(opId){
+ const os=obsOf(opId);
+ return LOTS.map(l=>{
+  const pts=SUJ.filter(s=>s.lot===l.id&&s.req).map(s=>{
+   const n=os.filter(o=>o.sujet===s.id).length;
+   const st=n?'ok':(S.checks[opId+'|'+s.id]||null);
+   return {s,n,st};
+  });
+  const done=pts.filter(p=>p.st).length;
+  return {l,pts,done,tot:pts.length};
+ });
+}
+function newOp(f){
+ const o={id:uid(),created:Date.now()};OPF.forEach(([k])=>o[k]=(f[k]||'').trim());
+ S.ops.unshift(o);
+ DEFZ.forEach(([t,n])=>S.zones.push({id:uid(),op:o.id,t,n,fin:null}));
+ save();return o;
+}
+function delObs(o){(o.photos||[]).forEach(p=>ddel('blobs',p));if(o.audio)ddel('blobs',o.audio);S.obs=S.obs.filter(x=>x!==o);save()}
+function cleanEmpty(){const o=ob();if(o&&!o.sujet&&!(o.photos||[]).length&&!o.note&&!o.audio)delObs(o)}
+
+/* ============ PHOTOS ============ */
+const urls={};
+async function purl(id){if(urls[id])return urls[id];const b=await dget('blobs',id);if(!b)return '';return urls[id]=URL.createObjectURL(b)}
+function hydrate(){document.querySelectorAll('img[data-p]').forEach(async i=>{const u=await purl(i.dataset.p);if(u)i.src=u})}
+async function shrink(file){
+ try{
+  const bm=await createImageBitmap(file);
+  const M=1920,k=Math.min(1,M/Math.max(bm.width,bm.height));
+  const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+ }catch(e){return file}
+}
+let camMode='new';
+$('#cam').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const b=await shrink(f);const pid=uid();await dput('blobs',pid,b);
+ if(camMode==='add'&&ob()){ob().photos.push(pid)}
+ else{
+  const z=zone(U.zone);
+  const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[pid],sujet:null,cons:[],val:{},prio:null,port:z&&z.t==='log'?'priv':'comm',note:'',audio:null};
+  S.obs.push(o);U.ob=o.id;U.view='fiche';U.showAll=false;
+  if(aiOn()&&CFG.auto&&navigator.onLine){save();render();runAI(o.id,false);return}
+ }
+ save();render();
+});
+function shoot(mode){camMode=mode;$('#cam').click()}
+
+/* ============ VUES ============ */
+const IC={
+ cam:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+ back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+ mic:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+};
+
+function vHome(){
+ const f=U.newop;
+ return `<div class="top"><div class="row"><div class="ttl sp">PPPT Terrain</div><button class="btn ghost" style="flex:0 0 auto" data-act="cfg">IA : ${CFG.prov==='none'?'off':CFG.prov==='gemini'?'Gemini':'Claude'}</button></div><div class="small" id="stor">Données stockées sur ce téléphone</div></div>
+ <div class="main">
+  ${f?`<form class="box" data-form="newop">
+   <div class="h">Nouvelle opération</div>
+   <input class="in" name="num" placeholder="N° affaire (ex. 25394)" value="${esc(f.num||'')}">
+   <input class="in" name="nom" placeholder="Nom (ex. 24 Jardy)" required value="${esc(f.nom||'')}">
+   <input class="in" name="adr" placeholder="Adresse" value="${esc(f.adr||'')}">
+   <input class="in" name="bat" placeholder="Bâtiment (ex. BAT 3)" value="${esc(f.bat||'')}">
+   <details><summary class="mut" style="min-height:40px;display:flex;align-items:center">Descriptif du bâtiment (modifiable plus tard)</summary>
+   <div style="display:flex;flex-direction:column;gap:8px">${OPF.slice(4).map(([k,l])=>`<input class="in" name="${k}" placeholder="${esc(l)}">`).join('')}</div></details>
+   <div class="row"><button type="button" class="btn" data-act="cancelop">Annuler</button><button class="btn pri">Créer</button></div>
+  </form>`:`<button class="btn dark" data-act="newop" style="flex:0 0 auto">+ Nouvelle opération</button>`}
+  ${S.ops.map(o=>{const n=obsOf(o.id).length;const c=coverage(o.id);const ok=c.filter(x=>x.done===x.tot).length;
+   return `<button class="card" data-act="openop" data-id="${o.id}"><div style="flex:1;display:flex;flex-direction:column;gap:2px">
+   <div class="h">${esc([o.num,o.nom,o.bat].filter(Boolean).join(' · '))}</div>
+   <div class="mut">${esc(o.adr||'')}</div><div class="mut">${n} observation${n>1?'s':''} · ${ok}/${LOTS.length} lots complets</div></div></button>`}).join('')}
+  ${!S.ops.length&&!f?'<div class="empty">Aucune opération. Crée la première pour commencer la visite.</div>':''}
+ </div>`;
+}
+
+function vVisite(){
+ const o=op(),z=zone(U.zone);const os=obsOf(o.id);
+ const inz=os.filter(x=>x.zone===U.zone);
+ const todo=os.filter(x=>!x.sujet).length;
+ const cov=coverage(o.id);const ok=cov.filter(x=>x.done===x.tot).length;
+ const sug=SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t)));
+ return `<div class="top">
+  <div class="row"><button class="back" data-act="home">${IC.back}Opérations</button><div class="sp"></div><button class="btn ghost" style="flex:0 0 auto" data-act="cov">Couverture</button></div>
+  <div class="row"><div class="small sp">${esc([o.num,o.nom,o.bat].filter(Boolean).join(' · '))}</div><button class="btn ghost" style="flex:0 0 auto;min-height:36px;font-size:13px" data-act="info">Fiche op. / syndic${synTodo(o.id)?' ('+synTodo(o.id)+')':''}</button></div>
+  <button class="zonebtn" data-act="zones"><span style="display:flex;flex-direction:column;gap:2px"><span class="small">Zone active</span><span style="font-size:19px;font-weight:700">${z?esc(z.n):'Choisir une zone'}</span>${z?`<span class="small">${ZT[z.t]}</span>`:''}</span>${IC.chev}</button>
+ </div>
+ <div class="main">
+  <div class="row"><div class="h">Dans cette zone</div><div class="sp"></div><div class="mut">${inz.length} obs.</div></div>
+  ${inz.length?inz.slice().reverse().map(cardObs).join(''):'<div class="empty">Aucune observation ici. Prends une photo ou choisis un sujet ci-dessous.</div>'}
+  ${z?`<div class="sec">Sujets pour « ${esc(ZT[z.t])} » — sans photo</div><div class="pills">${sug.map(s=>`<button class="pill" data-act="quick" data-s="${s.id}">${esc(s.l)}</button>`).join('')}</div>`:''}
+ </div>
+ <div class="bar">
+  <button class="sq" data-act="todo">${todo}<span>à classer</span></button>
+  <button class="cam" data-act="shoot" aria-label="Prendre une photo" ${z?'':'disabled'}>${IC.cam}</button>
+  <button class="sq" data-act="cov">${ok}/${LOTS.length}<span>lots</span></button>
+ </div>`;
+}
+function cardObs(x){
+ const s=SJ[x.sujet];const dz=(x.cons||[]).filter(isDz).map(cl);
+ const vals=s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l} ${x.val[f.k]} ${f.u}`):[];
+ const sub=[...(x.cons||[]).filter(c=>!isDz(c)),...vals].join(' · ');
+ return `<button class="card ${!s?'todo':dz.length?'alert':''}" data-act="openob" data-id="${x.id}">
+  ${x.photos.length?`<img class="thumb" data-p="${x.photos[0]}" alt="">`:'<div class="thumb">sans photo</div>'}
+  <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+   <div class="row" style="flex-wrap:wrap;gap:6px">${s?`<span class="tag t-lot">${esc(LOTN[s.lot])}</span>`:'<span class="tag">À classer</span>'}${x.port==='priv'?'<span class="tag">Privatif</span>':''}${x.prio?`<span class="tag t-bad">${esc(x.prio)}</span>`:''}${x.photos.length>1?`<span class="tag">${x.photos.length} photos</span>`:''}${x.iaCheck?'<span class="tag t-ai">IA · à vérifier</span>':''}${AIBUSY.has(x.id)?'<span class="tag t-ai">Analyse IA…</span>':''}</div>
+   <div class="h">${s?esc(s.l):'Photo non classée'} <span class="mut">#${obNum(x)}</span></div>
+   ${dz.length?`<div style="font-size:13px;color:var(--bad);font-weight:600">${esc(dz.join(' · '))}</div>`:''}
+   ${sub?`<div class="mut">${esc(sub)}</div>`:''}
+   ${x.note?`<div class="mut">« ${esc(x.note.slice(0,80))} »</div>`:''}
+   ${!x.note&&x.aiDesc?`<div class="mut">IA : ${esc(x.aiDesc.slice(0,90))}</div>`:''}
+  </div></button>`;
+}
+
+function vFiche(){
+ const x=ob();if(!x){U.view='visite';return vVisite()}
+ const z=zone(x.zone);const s=SJ[x.sujet];
+ const zs=zonesOf(x.op);
+ const sug=SUJ.filter(q=>z&&(z.t==='aut'||q.z.includes(z.t)));
+ const list=U.showAll?null:sug;
+ const pills=list?list.map(q=>`<button class="pill ${q.id===x.sujet?'on':''}" data-act="suj" data-s="${q.id}">${esc(q.l)}</button>`).join('')
+  +`<button class="pill dash" data-act="all">Autre lot…</button>`:'';
+ const all=U.showAll?LOTS.map(l=>`<div class="sec">${esc(l.n)}</div><div class="pills">${SUJ.filter(q=>q.lot===l.id).map(q=>`<button class="pill ${q.id===x.sujet?'on':''}" data-act="suj" data-s="${q.id}">${esc(q.l)}</button>`).join('')}</div>`).join('')+`<button class="pill dash" data-act="all">Réduire</button>`:'';
+ const sujAbove=s&&list&&!list.includes(s)?`<div class="pills"><button class="pill on">${esc(s.l)} · ${esc(LOTN[s.lot])}</button></div>`:'';
+ return `<div class="top" style="padding-bottom:10px">
+  <div class="row"><button class="back" data-act="closefiche">${IC.back}${esc(z?z.n:'')}</button><div class="sp"></div><span class="small">Obs. #${obNum(x)}</span></div>
+ </div>
+ <div class="photos">
+  ${x.photos.map((p,i)=>`<div class="ph"><img data-p="${p}" alt="Photo ${i+1}"><button data-act="rmph" data-i="${i}" aria-label="Retirer la photo">×</button></div>`).join('')}
+  <button class="addph" data-act="addph">+ photo<br>même sujet</button>
+ </div>
+ <div class="main">
+  ${aiOn()?(AIBUSY.has(x.id)?`<div class="aib"><div class="h">Analyse IA en cours…</div><div class="mut">Tu peux continuer, le classement s'appliquera s'il n'y a pas de sujet choisi.</div></div>`
+   :x.iaCheck?`<div class="aib"><div class="row"><span class="h sp">Classé par l'IA${x.iaConf!=null?' · confiance '+Math.round(x.iaConf*100)+' %':''}</span></div>${x.aiDesc?`<div style="font-size:14px">${esc(x.aiDesc)}</div>`:''}<div class="row"><button class="btn ai" data-act="iaok">Valider</button><button class="btn" data-act="iarun">Relancer</button></div></div>`
+   :`<button class="btn ai" data-act="iarun" ${x.photos.length||x.note?'':'disabled'}>✨ Analyser avec l'IA</button>${x.aiErr?`<div class="mut" style="color:var(--bad)">${esc(x.aiErr)}</div>`:''}`):''}
+  <div class="sec">Sujet</div>
+  ${sujAbove}<div class="pills">${pills}</div>${all}
+  ${s?`<div class="box">
+   <div class="row" style="gap:6px"><span class="tag t-lot">${esc(LOTN[s.lot])}</span><span class="h">${esc(s.l)}</span></div>
+   ${s.f.map(f=>{const v=x.val[f.k]||'';const bad=f.min!=null&&v!==''&&parseFloat(String(v).replace(',','.'))<f.min;
+    return `<div class="fld"><label for="f_${f.k}">${esc(f.l)}</label><input id="f_${f.k}" class="in num" inputmode="decimal" data-fk="${f.k}" value="${esc(v)}"><span class="mut">${esc(f.u)}</span></div>
+    <div class="alertline" id="al_${f.k}" ${bad?'':'hidden'}>Inférieur à ${esc(f.ref||'')} → désordre « ${esc(f.alert||'')} »</div>`}).join('')}
+   <div class="mut">Constats (plusieurs possibles) — orange = désordre</div>
+   <div class="pills">${s.c.map(c=>`<button class="chip ${isDz(c)?'dz':''} ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>
+   ${hasDz(x)?`<div class="mut">Priorité</div><div class="seg">${PRIO.map(p=>`<button class="${x.prio===p?'on':''}" data-act="prio" data-p="${p}">${p}</button>`).join('')}</div>`:''}
+   <div class="seg"><button class="${x.port==='comm'?'on':''}" data-act="port" data-p="comm">Parties communes</button><button class="${x.port==='priv'?'on':''}" data-act="port" data-p="priv">Privatif</button></div>
+  </div>`:'<div class="mut">Sans sujet, l\'observation reste « à classer ». Tu pourras la ranger plus tard.</div>'}
+  <div class="sec">Note (facultatif)</div>
+  <textarea class="in" data-note placeholder="Précision, localisation…">${esc(x.note||'')}</textarea>
+  <div class="row">
+   ${SR?`<button class="btn ${U.dict?'rec':''}" data-act="dict">${U.dict?'■ Stop dictée':'Dicter dans la note'}</button>`:''}
+   ${U.rec?`<button class="btn rec" data-act="recstop">■ Arrêter l'enregistrement</button>`:`<button class="btn" data-act="rec">${IC.mic}${x.audio?'Réenregistrer':'Note vocale'}</button>`}
+  </div>
+  ${x.audio?`<div class="row"><audio controls data-a="${x.audio}"></audio><button class="ic" data-act="rmaudio" aria-label="Supprimer la note vocale">×</button></div>`:''}
+  <label class="mut" for="mvz">Zone de l'observation</label>
+  <select id="mvz" class="in" data-mvz>${zs.map(q=>`<option value="${q.id}" ${q.id===x.zone?'selected':''}>${esc(q.n)}</option>`).join('')}</select>
+ </div>
+ <div class="bar">
+  <button class="btn danger" data-act="delob" aria-label="Supprimer l'observation">Suppr.</button>
+  <button class="btn" data-act="closefiche">${s?'Terminé':'Classer plus tard'}</button>
+  <button class="btn pri" data-act="next">Photo suivante</button>
+ </div>`;
+}
+
+function vTodo(){
+ const os=obsOf(U.op).filter(x=>!x.sujet);
+ return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button></div><div class="ttl">${os.length} observation${os.length>1?'s':''} à classer</div></div>
+ <div class="main">${aiOn()&&os.length?`<button class="btn ai" data-act="iaall" style="flex:0 0 auto" ${U.batch?'disabled':''}>${U.batch?'Classement IA… '+U.batch:'✨ Classer tout avec l\'IA ('+os.length+')'}</button><div class="mut">Les observations classées par l'IA restent marquées « à vérifier » jusqu'à validation.</div>`:''}${os.length?os.map(x=>`<div class="mut">${esc(zone(x.zone)?.n||'')}</div>`+cardObs(x)).join(''):'<div class="empty">Tout est classé.</div>'}</div>`;
+}
+
+function vCov(){
+ const o=op();const cov=coverage(o.id);const ok=cov.filter(x=>x.done===x.tot).length;const os=obsOf(o.id);
+ return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button></div>
+  <div class="small">Couverture par lot · toutes zones</div><div class="ttl">${ok} lots complets sur ${LOTS.length}</div></div>
+ <div class="main">
+  ${cov.map(c=>{const p=c.tot?Math.round(c.done/c.tot*100):100;const col=p===100?'#16A34A':p>=50?'#F59E0B':'#DC2626';const open=U.lot===c.l.id;
+   const extra=SUJ.filter(s=>s.lot===c.l.id&&!s.req).map(s=>[s,os.filter(x=>x.sujet===s.id).length]).filter(a=>a[1]);
+   return `<div class="lotrow"><button data-act="lot" data-l="${c.l.id}" class="row" style="background:none;border:none;padding:0;min-height:36px;text-align:left">
+    <span class="sp" style="font-weight:${open?700:500}">${esc(c.l.n)}</span><span class="prog"><i style="width:${p}%;background:${col}"></i></span><span style="width:38px;text-align:right;font-weight:600;font-size:14px">${c.done}/${c.tot}</span></button>
+    ${open?c.pts.map(pt=>`<div class="pt"><div class="row"><span class="sp" style="font-size:14px">${esc(pt.s.l)}</span>${pt.st==='ok'?`<span class="tag t-ok">Constaté (${pt.n})</span>`:pt.st?`<span class="tag ${STAT[pt.st][1]}">${STAT[pt.st][0]}</span>`:'<span class="tag t-bad">Non traité</span>'}</div>
+     ${pt.st!=='ok'?`<div class="pills">${Object.entries(STAT).map(([k,v])=>`<button class="chip ${pt.st===k?'on':''}" data-act="chk" data-s="${pt.s.id}" data-k="${k}">${v[0]}</button>`).join('')}</div>`:''}</div>`).join('')
+     +extra.map(([s,n])=>`<div class="pt"><div class="row"><span class="sp mut">${esc(s.l)}</span><span class="tag t-ok">${n} obs.</span></div></div>`).join(''):''}
+   </div>`}).join('')}
+ </div>
+ <div class="bar"><button class="btn dark" data-act="export">Terminer la visite / exporter</button></div>`;
+}
+
+function vExport(){
+ const o=op();const os=obsOf(o.id);const zs=zonesOf(o.id);
+ const empty=zs.filter(z=>!os.some(x=>x.zone===z.id));
+ const miss=coverage(o.id).flatMap(c=>c.pts.filter(p=>!p.st).map(p=>p.s.l+' ('+c.l.n+')'));
+ const todo=os.filter(x=>!x.sujet).length;
+ const E=U.exp;
+ return `<div class="top"><div class="row"><button class="back" data-act="cov">${IC.back}Couverture</button></div><div class="ttl">Export</div>
+  <div class="small">${os.length} observations · ${zs.length-empty.length} zone${zs.length-empty.length>1?'s':''} utilisée${zs.length-empty.length>1?'s':''}</div></div>
+ <div class="main">
+  ${E?`<div class="box" style="border:1.5px solid #86EFAC"><div class="h">Export prêt · ${(E.blob.size/1048576).toFixed(1)} Mo</div>
+   <div class="mut">${esc(E.name)} : rapport.html (photos), observations.csv, donnees.json, dossier photos/.</div>
+   ${navigator.canShare&&navigator.canShare({files:[E.file]})?`<button class="btn pri" data-act="share">Partager (Drive, mail…)</button>`:''}
+   <a class="btn" href="${E.url}" download="${esc(E.name)}" style="text-decoration:none;color:inherit">Télécharger le ZIP</a></div>`:''}
+  ${miss.length?`<div class="box" style="border:1.5px solid #FCA5A5"><div class="h" style="color:var(--bad)">${miss.length} point${miss.length>1?'s':''} non traité${miss.length>1?'s':''}</div><div class="mut">${esc(miss.join(' · '))}</div><button class="chip" data-act="cov" style="align-self:flex-start">Compléter dans Couverture</button></div>`:''}
+  ${synTodo(o.id)?`<div class="box"><div class="h">${synTodo(o.id)} question${synTodo(o.id)>1?'s':''} syndic en attente</div><div class="mut">Elles figureront au rapport avec leur statut.</div><button class="chip" data-act="info" style="align-self:flex-start">Voir la fiche opération</button></div>`:''}
+  ${todo?`<div class="box"><div class="h">${todo} observation${todo>1?'s':''} à classer</div><div class="mut">Elles seront exportées dans une section « À classer ».</div><button class="chip" data-act="todo" style="align-self:flex-start">Classer maintenant</button></div>`:''}
+  <div class="sec">Zones sans observation (${empty.length})</div>
+  ${empty.length?empty.map(z=>`<div class="box" style="gap:8px"><div class="row"><span class="h sp">${esc(z.n)}</span><span class="mut">${esc(ZT[z.t])}</span></div>
+   <div class="seg">${[['suppr','Supprimer'],['nv','Non visité'],['so','Sans objet']].map(([k,l])=>`<button class="${(z.fin||'suppr')===k?'on':''}" data-act="fin" data-z="${z.id}" data-k="${k}">${l}</button>`).join('')}</div></div>`).join('')
+   :'<div class="empty">Toutes les zones ont au moins une observation.</div>'}
+  <div class="mut">« Non visité » et « Sans objet » apparaissent au rapport. « Supprimer » retire la zone de l'export (elle reste dans l'appli).</div>
+
+ </div>
+ <div class="bar"><button class="btn pri" data-act="mkzip">${E?'Régénérer':'Générer'} l'export ZIP</button></div>`;
+}
+
+const synSt=(opId,q)=>((S.syn[opId]||{})[q]||{}).st||'dem';
+const synTodo=opId=>SYN.filter(q=>['dem','env'].includes(synSt(opId,q.id))).length;
+function vInfo(){
+ const o=op();const sy=S.syn[o.id]||{};
+ return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button></div><div class="ttl">Fiche opération</div></div>
+ <div class="main">
+  <div class="sec">Descriptif</div>
+  <div class="box" style="gap:8px">${OPF.map(([k,l])=>`<label class="mut" for="op_${k}">${esc(l)}</label><input id="op_${k}" class="in" data-opf="${k}" value="${esc(o[k]||'')}">`).join('')}</div>
+  <div class="row"><div class="sec sp">Questions syndic / documents</div><div class="mut">${synTodo(o.id)} en attente</div></div>
+  ${SYN.map(q=>{const a=sy[q.id]||{};const st=a.st||'dem';return `<div class="box" style="gap:8px">
+   <div class="row"><span class="h sp">${esc(q.l)}</span><span class="tag ${SYNST[st][1]}">${SYNST[st][0]}</span></div>
+   <div class="seg">${Object.entries(SYNST).map(([k,v])=>`<button class="${st===k?'on':''}" data-act="synst" data-q="${q.id}" data-k="${k}">${v[0]}</button>`).join('')}</div>
+   <textarea class="in" style="min-height:52px" data-syn="${q.id}" placeholder="Réponse / référence du document">${esc(a.txt||'')}</textarea></div>`}).join('')}
+  <button class="btn" data-act="syncopy" style="flex:0 0 auto">Copier la liste des questions en attente</button>
+  <button class="btn danger" data-act="delop" style="flex:0 0 auto;width:100%">Supprimer l'opération</button>
+ </div>`;
+}
+function vCfg(){
+ const c=CFG;
+ return `<div class="top"><div class="row"><button class="back" data-act="home">${IC.back}Opérations</button></div><div class="ttl">Réglages IA</div><div class="small">Stockés sur ce téléphone uniquement, jamais exportés.</div></div>
+ <div class="main">
+  <div class="sec">Fournisseur</div>
+  <div class="seg">${[['none','Aucun'],['gemini','Gemini'],['claude','Claude']].map(([k,l])=>`<button class="${c.prov===k?'on':''}" data-act="prov" data-p="${k}">${l}</button>`).join('')}</div>
+  ${c.prov==='gemini'?`<div class="box"><div class="h">Google Gemini</div><div class="mut">Clé gratuite sur aistudio.google.com › Get API key. Offre gratuite limitée en nombre de requêtes par jour. <b>Attention :</b> en offre gratuite, Google peut utiliser les photos envoyées pour améliorer ses produits. Pour des données clients, active la facturation (palier payant, données non réutilisées).</div></div>`:''}
+  ${c.prov==='claude'?`<div class="box"><div class="h">Anthropic Claude</div><div class="mut">Clé sur console.anthropic.com (crédit prépayé, de l'ordre du centime par photo avec Haiku). Les données de l'API ne servent pas à l'entraînement par défaut.</div></div>`:''}
+  ${c.prov!=='none'?`
+  <label class="mut" for="ckey">Clé API</label><input id="ckey" class="in" type="password" autocomplete="off" value="${esc(c.key)}" data-cfg="key" placeholder="Colle ta clé ici">
+  <label class="mut" for="cmod">Modèle</label><input id="cmod" class="in" value="${esc(c.model||AIM[c.prov])}" data-cfg="model">
+  <div class="seg"><button class="${c.auto?'on':''}" data-act="auto" data-v="1">Analyse auto après photo</button><button class="${!c.auto?'on':''}" data-act="auto" data-v="0">À la demande</button></div>
+  <button class="btn dark" data-act="iatest" style="flex:0 0 auto">${U.testing?'Test en cours…':'Tester la connexion'}</button>
+  ${U.testRes?`<div class="mut" style="color:${U.testRes.ok?'var(--ok)':'var(--bad)'}">${esc(U.testRes.msg)}</div>`:''}
+  <div class="mut">La clé reste dans ce téléphone et sert uniquement aux appels vers ${c.prov==='gemini'?'Google':'Anthropic'}. Ne la partage pas ; tu peux la révoquer à tout moment depuis la console du fournisseur.</div>`:''}
+ </div>`;
+}
+function vSheet(){
+ const sh=U.sheet;if(!sh)return '';
+ if(sh.k==='zones'){
+  const os=obsOf(U.op);
+  return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop>
+   <div class="row"><div class="ttl sp">Zones</div><button class="chip" data-act="closesheet">Fermer</button></div>
+   ${zonesOf(U.op).map(z=>{const n=os.filter(x=>x.zone===z.id).length;return `<div class="zitem ${z.id===U.zone?'on':''}">
+    <button class="nm" data-act="pickz" data-z="${z.id}"><span style="font-weight:600">${esc(z.n)}</span><span class="mut">${esc(ZT[z.t])} · ${n} obs.</span></button>
+    <button class="ic" data-act="renz" data-z="${z.id}">Nom</button><button class="ic" data-act="dupz" data-z="${z.id}">Dup.</button>${n?'':`<button class="ic" data-act="delz" data-z="${z.id}" aria-label="Supprimer la zone">×</button>`}</div>`}).join('')}
+   <div class="box"><div class="h">Nouvelle zone</div>
+    <div class="pills">${Object.entries(ZT).map(([k,v])=>`<button class="chip ${sh.t===k?'on':''}" data-act="zt" data-t="${k}">${v}</button>`).join('')}</div>
+    <input class="in" id="zname" placeholder="Nom (ex. Logement B R+2 gauche)" value="${esc(sh.name||'')}">
+    <button class="btn dark" data-act="addz">Créer et activer</button></div>
+  </div></div>`;
+ }
+ if(sh.k==='ren'){const z=zone(sh.z);return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">Renommer la zone</div>
+  <input class="in" id="rname" value="${esc(z.n)}"><div class="row"><button class="btn" data-act="zones">Annuler</button><button class="btn dark" data-act="saveren">Enregistrer</button></div></div></div>`}
+ if(sh.k==='confirm'){return `<div class="ov" data-act="closesheet"><div class="sheet" data-stop><div class="h">${esc(sh.msg)}</div>
+  <div class="row"><button class="btn" data-act="closesheet">Annuler</button><button class="btn dark" style="background:#B91C1C;border-color:#B91C1C" data-act="confirmok">${esc(sh.ok||'Supprimer')}</button></div></div></div>`}
+ return '';
+}
+
+function render(){
+ const v={info:vInfo,cfg:vCfg,home:vHome,visite:vVisite,fiche:vFiche,todo:vTodo,cov:vCov,export:vExport}[U.view]||vHome;
+ app.innerHTML=v()+vSheet();
+ hydrate();
+ document.querySelectorAll('audio[data-a]').forEach(async a=>{a.src=await purl(a.dataset.a)});
+ if(U.view==='home'&&navigator.storage&&navigator.storage.estimate){navigator.storage.estimate().then(e=>{const s=$('#stor');if(s)s.textContent=`Données sur ce téléphone · ${(e.usage/1048576).toFixed(0)} Mo utilisés`}).catch(()=>{})}
+}
+const go=(v,extra={})=>{Object.assign(U,extra,{view:v});window.scrollTo(0,0);render()};
+
+/* ============ ACTIONS ============ */
+const A={
+ home(){go('home')},
+ newop(){U.newop={};render()},
+ cancelop(){U.newop=null;render()},
+ openop(el){U.op=el.dataset.id;const z=zonesOf(U.op);U.zone=(op().lastZone&&zone(op().lastZone))?op().lastZone:(z[0]&&z[0].id);go('visite')},
+ visite(){go('visite')},
+ zones(){U.sheet={k:'zones',t:'log',name:''};render()},
+ closesheet(){U.sheet=null;render()},
+ pickz(el){U.zone=el.dataset.z;op().lastZone=U.zone;save();U.sheet=null;render()},
+ zt(el){const n=$('#zname');U.sheet.name=n?n.value:'';U.sheet.t=el.dataset.t;render()},
+ addz(){const t=U.sheet.t||'aut';const nm=($('#zname').value||'').trim()||ZT[t]+' '+(zonesOf(U.op).filter(z=>z.t===t).length+1);
+  const z={id:uid(),op:U.op,t,n:nm,fin:null};S.zones.push(z);U.zone=z.id;op().lastZone=z.id;save();U.sheet=null;render();toast('Zone « '+nm+' » active')},
+ dupz(el){const z=zone(el.dataset.z);const c={id:uid(),op:U.op,t:z.t,n:z.n+' (copie)',fin:null};S.zones.splice(S.zones.indexOf(z)+1,0,c);save();U.sheet={k:'ren',z:c.id};render()},
+ renz(el){U.sheet={k:'ren',z:el.dataset.z};render()},
+ saveren(){const z=zone(U.sheet.z);z.n=$('#rname').value.trim()||z.n;save();U.sheet={k:'zones',t:'log'};render()},
+ delz(el){const id=el.dataset.z;S.zones=S.zones.filter(z=>z.id!==id);if(U.zone===id)U.zone=zonesOf(U.op)[0]?.id;save();render()},
+ shoot(){shoot('new')},
+ addph(){shoot('add')},
+ quick(el){const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
+ openob(el){const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
+ info(){go('info')},
+ synst(el){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][el.dataset.q]=S.syn[o][el.dataset.q]||{};a.st=el.dataset.k;save();render()},
+ async syncopy(){const o=op();const l=SYN.filter(q=>['dem','env'].includes(synSt(o.id,q.id))).map(q=>'- '+q.l).join('\n');
+  const t=`${[o.num,o.nom,o.bat].filter(Boolean).join(' · ')} – documents et informations à transmettre :\n${l}`;
+  try{await navigator.clipboard.writeText(t);toast('Liste copiée : colle-la dans ton mail au syndic')}catch(e){toast('Copie impossible')}},
+ delop(){U.sheet={k:'confirm',msg:'Supprimer toute l\'opération, ses zones, observations et photos ? Pense à exporter avant.',fn:()=>{const id=U.op;obsOf(id).forEach(delObs);S.zones=S.zones.filter(z=>z.op!==id);S.ops=S.ops.filter(o=>o.id!==id);delete S.syn[id];Object.keys(S.checks).filter(k=>k.startsWith(id+'|')).forEach(k=>delete S.checks[k]);save();U.view='home'}};render()},
+ iaok(){const x=ob();x.iaCheck=false;save();render()},
+ iarun(){runAI(U.ob,true)},
+ async iaall(){const ids=obsOf(U.op).filter(x=>!x.sujet).map(x=>x.id);let i=0;for(const id of ids){i++;U.batch=i+'/'+ids.length;render();await runAI(id,false)}U.batch=null;render();toast('Classement IA terminé')},
+ cfg(){U.testRes=null;go('cfg')},
+ prov(el){CFG.prov=el.dataset.p;CFG.model=AIM[CFG.prov]||'';saveCfg();U.testRes=null;render()},
+ auto(el){CFG.auto=el.dataset.v==='1';saveCfg();render()},
+ async iatest(){U.testing=true;U.testRes=null;render();try{const t=await callAI('Réponds uniquement par ce JSON : {"ok":true}',[]);U.testRes={ok:true,msg:'Connexion OK ('+(CFG.model||AIM[CFG.prov])+') : '+t.slice(0,60)}}catch(e){U.testRes={ok:false,msg:e.message}}U.testing=false;render()},
+ dict(){if(U.dict){U.dict.stop();return}const r=new SR();r.lang='fr-FR';r.interimResults=false;r.continuous=false;const id=U.ob;r.onresult=e=>{const t=[...e.results].map(q=>q[0].transcript).join(' ');const x=S.obs.find(o=>o.id===id);if(x){x.note=(x.note?x.note.trim()+' ':'')+t;save()}};r.onend=()=>{U.dict=null;render()};r.onerror=e=>{toast('Dictée : '+e.error)};U.dict=r;r.start();render()},
+ suj(el){const x=ob();x.iaCheck=false;if(x.sujet!==el.dataset.s){x.sujet=el.dataset.s;x.cons=[];x.val={};x.prio=null}U.showAll=false;save();render()},
+ all(){U.showAll=!U.showAll;render()},
+ cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;x.cons=x.cons.includes(c)?x.cons.filter(q=>q!==c):[...x.cons,c];if(!hasDz(x))x.prio=null;save();render()},
+ prio(el){const x=ob();x.iaCheck=false;x.prio=x.prio===el.dataset.p?null:el.dataset.p;save();render()},
+ port(el){ob().port=el.dataset.p;ob().iaCheck=false;save();render()},
+ rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);ddel('blobs',p);save();render()},
+ rmaudio(){const x=ob();ddel('blobs',x.audio);x.audio=null;save();render()},
+ async rec(){
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const ch=[];
+   mr.ondataavailable=e=>ch.push(e.data);
+   mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const x=S.obs.find(o=>o.id===U.rec.ob);const b=new Blob(ch,{type:mr.mimeType||'audio/webm'});const id=uid();await dput('blobs',id,b);if(x){if(x.audio)ddel('blobs',x.audio);x.audio=id;save()}U.rec=null;render()};
+   mr.start();U.rec={mr,ob:U.ob};render();
+  }catch(e){toast('Micro indisponible : '+e.message)}
+ },
+ recstop(){if(U.rec)U.rec.mr.stop()},
+ closefiche(){if(U.rec)U.rec.mr.stop();cleanEmpty();go('visite')},
+ next(){if(U.rec)U.rec.mr.stop();cleanEmpty();U.view='visite';render();shoot('new')},
+ delob(){U.sheet={k:'confirm',msg:"Supprimer cette observation et ses photos ?",fn:()=>{delObs(ob());U.view='visite'}};render()},
+ confirmok(){const f=U.sheet.fn;U.sheet=null;f();render()},
+ todo(){go('todo')},
+ cov(){go('cov')},
+ lot(el){U.lot=U.lot===el.dataset.l?null:el.dataset.l;render()},
+ chk(el){const k=U.op+'|'+el.dataset.s;S.checks[k]=S.checks[k]===el.dataset.k?undefined:el.dataset.k;if(!S.checks[k])delete S.checks[k];save();render()},
+ export(){if(U.exp)URL.revokeObjectURL(U.exp.url);U.exp=null;go('export')},
+ fin(el){zone(el.dataset.z).fin=el.dataset.k==='suppr'?null:el.dataset.k;save();render()},
+ async mkzip(el){el.disabled=true;el.textContent='Génération…';try{const b=await buildZip();if(U.exp)URL.revokeObjectURL(U.exp.url);
+  const o=op();const name=(slug([o.num,o.nom,o.bat].filter(Boolean).join('_'))||'pppt')+'_'+new Date().toLocaleDateString('fr-CA')+'.zip';
+  U.exp={blob:b,url:URL.createObjectURL(b),name,file:new File([b],name,{type:'application/zip'})};render()}catch(e){toast('Export impossible : '+e.message);render()}},
+ async share(){try{await navigator.share({files:[U.exp.file],title:U.exp.name})}catch(e){if(e.name!=='AbortError')toast('Partage impossible : '+e.message)}},
+};
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;
+ if(el.classList.contains('ov')&&e.target.closest('[data-stop]'))return;
+ const a=A[el.dataset.act];if(a){e.preventDefault();a(el)}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=new FormData(e.target);
+ if(e.target.dataset.form==='newop'){const d=Object.fromEntries(f);if(!d.nom.trim())return;U.newop=null;const o=newOp(d);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  U.op=o.id;U.zone=zonesOf(o.id)[0].id;go('visite')}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;const x=ob();
+ if(t.dataset.note!==undefined&&x){x.note=t.value;save()}
+ if(t.dataset.opf){op()[t.dataset.opf]=t.value;save();return}
+ if(t.dataset.syn){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][t.dataset.syn]=S.syn[o][t.dataset.syn]||{};a.txt=t.value;save();return}
+ if(t.dataset.cfg){CFG[t.dataset.cfg]=t.value.trim();saveCfg();return}
+ if(t.dataset.fk&&x){x.iaCheck=false;x.val[t.dataset.fk]=t.value.trim();const f=SJ[x.sujet].f.find(q=>q.k===t.dataset.fk);
+  if(f.min!=null){const v=parseFloat(t.value.replace(',','.'));const bad=!isNaN(v)&&v<f.min;const al=$('#al_'+f.k);if(al)al.hidden=!bad}save()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;const x=ob();
+ if(t.dataset.fk&&x){const f=SJ[x.sujet].f.find(q=>q.k===t.dataset.fk);
+  if(f.min!=null&&f.alert){const v=parseFloat(t.value.replace(',','.'));const c='!'+f.alert;
+   if(!isNaN(v)&&v<f.min&&!x.cons.includes(c)){x.cons.push(c);save();render()}}}
+ if(t.dataset.mvz!==undefined&&x){x.zone=t.value;U.zone=t.value;save();render()}
+});
+const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+/* ============ IA ============ */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const aiOn=()=>CFG.prov!=='none'&&!!CFG.key;
+const saveCfg=()=>dput('kv','cfg',CFG).catch(()=>{});
+async function b64img(id){
+ const b=await dget('blobs',id);if(!b)return null;
+ const bm=await createImageBitmap(b);const M=1024,k=Math.min(1,M/Math.max(bm.width,bm.height));
+ const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',0.8).split(',')[1];
+}
+async function callAI(prompt,imgs){
+ const model=CFG.model||AIM[CFG.prov];
+ const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),45000);
+ try{
+  if(CFG.prov==='gemini'){
+   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:ctl.signal,
+    headers:{'content-type':'application/json','x-goog-api-key':CFG.key},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},...imgs.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}}))]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
+   const j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error('Gemini '+r.status+' : '+(j.error&&j.error.message||'erreur'));
+   return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
+  }
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,
+   headers:{'content-type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model,max_tokens:700,messages:[{role:'user',content:[...imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text:prompt}]}]})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error('Claude '+r.status+' : '+(j.error&&j.error.message||'erreur'));
+  return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+ }catch(e){if(e.name==='AbortError')throw new Error('Délai dépassé (réseau lent ?)');throw e}
+ finally{clearTimeout(to)}
+}
+function aiPrompt(x){
+ const z=zone(x.zone);
+ const pref=SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t))).map(s=>s.id);
+ const lines=SUJ.map(s=>`${s.id} | ${LOTN[s.lot]} | ${s.l}${pref.includes(s.id)?' (fréquent dans ce type de zone)':''} | constats: ${s.c.map(c=>JSON.stringify(c)).join(', ')}${s.f.length?' | champs: '+s.f.map(f=>`${f.k} = ${f.l} en ${f.u}`).join(', '):''}`).join('\n');
+ return `Tu assistes un architecte qui fait le relevé de terrain d'un Plan pluriannuel de travaux (copropriété, France).
+Zone de la photo : « ${z?z.n:''} » (type : ${z?ZT[z.t]:''}).
+Note de l'architecte : « ${x.note||'aucune'} ».
+
+À partir de la ou des photos et de la note :
+1. Choisis le sujet principal parmi la liste ci-dessous (id exact). Privilégie ceux marqués fréquents pour cette zone. Si rien ne correspond clairement, mets null.
+2. Liste les constats applicables en recopiant EXACTEMENT les libellés proposés pour ce sujet (le préfixe « ! » signale un désordre, garde-le). Ne coche que ce qui est visible ou dit dans la note.
+3. Valeurs : renseigne un champ uniquement si la valeur est lisible sur la photo ou donnée dans la note. N'estime jamais une mesure à l'œil.
+4. Portée : "comm" (parties communes) ou "priv" (privatif).
+5. Priorité seulement s'il y a un désordre : "Urgent", "Court terme", "Moyen terme" ou "Long terme" ; sinon null.
+6. Description : une phrase factuelle en français, ton de rapport d'expertise (ce qui est vu, pas de recommandation).
+7. Confiance entre 0 et 1.
+
+Sujets (id | lot | libellé | constats | champs) :
+${lines}
+
+Réponds UNIQUEMENT avec ce JSON, sans texte autour :
+{"sujet":"id ou null","constats":[],"valeurs":{},"portee":"comm","priorite":null,"description":"","confiance":0.0}`;
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('Réponse IA illisible');return JSON.parse(t.slice(a,b+1))}
+async function runAI(id,force){
+ const x0=S.obs.find(o=>o.id===id);if(!x0||!aiOn()||AIBUSY.has(id))return;
+ AIBUSY.add(id);x0.aiErr=null;softRender();
+ try{
+  const imgs=(await Promise.all(x0.photos.slice(0,3).map(b64img))).filter(Boolean);
+  if(!imgs.length&&!x0.note)throw new Error('Rien à analyser (ni photo ni note)');
+  const r=parseJSON(await callAI(aiPrompt(x0),imgs));
+  const x=S.obs.find(o=>o.id===id);if(!x)return;
+  if(!force&&x.sujet)return; // l'utilisateur a classé entre-temps
+  const s=SJ[r.sujet];
+  x.aiDesc=String(r.description||'').slice(0,400);x.iaConf=typeof r.confiance==='number'?Math.max(0,Math.min(1,r.confiance)):null;
+  if(s){
+   x.sujet=s.id;x.cons=(r.constats||[]).filter(c=>s.c.includes(c));x.val={};
+   for(const f of s.f){const v=r.valeurs&&r.valeurs[f.k];if(v!=null&&v!==''&&!isNaN(parseFloat(String(v).replace(',','.')))){x.val[f.k]=String(v).replace('.',',');
+    if(f.min!=null&&f.alert&&parseFloat(String(v).replace(',','.'))<f.min&&!x.cons.includes('!'+f.alert))x.cons.push('!'+f.alert)}}
+   if(r.portee==='comm'||r.portee==='priv')x.port=r.portee;
+   x.prio=hasDz(x)&&PRIO.includes(r.priorite)?r.priorite:null;
+   x.iaCheck=true;
+  }else{x.aiErr="L'IA n'a pas reconnu de sujet. Classe-le à la main."}
+  save();
+ }catch(e){const x=S.obs.find(o=>o.id===id);if(x)x.aiErr='IA : '+e.message}
+ finally{AIBUSY.delete(id);softRender()}
+}
+function softRender(){const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&app.contains(a)){U.pending=true;return}render()}
+document.addEventListener('focusout',()=>{if(U.pending){U.pending=false;setTimeout(()=>{if(!U.pending)render()},250)}});
+
+/* ============ EXPORT ZIP ============ */
+async function buildZip(){
+ const o=op();const zip=new JSZip();const os=obsOf(o.id);const zs=zonesOf(o.id);
+ const pfx=zip.folder('photos');const files={};
+ for(const x of os){const s=SJ[x.sujet];const base=String(obNum(x)).padStart(3,'0')+'_'+(s?slug(LOTN[s.lot])+'_'+slug(s.l):'a-classer');
+  files[x.id]=[];
+  for(let i=0;i<x.photos.length;i++){const b=await dget('blobs',x.photos[i]);if(!b)continue;const n=`${base}_${i+1}.jpg`;pfx.file(n,b);files[x.id].push('photos/'+n)}
+  if(x.audio){const b=await dget('blobs',x.audio);if(b){const n=`${base}_note.${(b.type||'').includes('mp4')?'m4a':'webm'}`;pfx.file(n,b);files[x.id].push('photos/'+n)}}
+ }
+ const zn=id=>zone(id)?.n||'';
+ const row=x=>{const s=SJ[x.sujet];return {n:obNum(x),date:new Date(x.t).toLocaleString('fr-FR'),zone:zn(x.zone),typeZone:ZT[zone(x.zone)?.t]||'',lot:s?LOTN[s.lot]:'À classer',sujet:s?s.l:'',portee:x.port==='priv'?'Privatif':'Parties communes',
+  constats:(x.cons||[]).filter(c=>!isDz(c)).join(', '),desordres:(x.cons||[]).filter(isDz).map(cl).join(', '),
+  valeurs:s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l}=${x.val[f.k]} ${f.u}`).join(', '):'',priorite:x.prio||'',note:x.note||'',description_ia:x.aiDesc||'',ia_a_verifier:x.iaCheck?'oui':'',fichiers:files[x.id].join(' ')}};
+ const rows=os.map(row);
+ const H=Object.keys(rows[0]||{n:0,date:0,zone:0,typeZone:0,lot:0,sujet:0,portee:0,constats:0,desordres:0,valeurs:0,priorite:0,note:0,description_ia:0,ia_a_verifier:0,fichiers:0});
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ zip.file('observations.csv','﻿'+[H.join(';'),...rows.map(r=>H.map(h=>q(r[h])).join(';'))].join('\r\n'));
+ const cov=coverage(o.id);
+ const synRows=SYN.map(q=>{const a=(S.syn[o.id]||{})[q.id]||{};return {question:q.l,statut:SYNST[a.st||'dem'][0],reponse:a.txt||''}});
+ zip.file('syndic.csv','\ufeff'+['question;statut;reponse',...synRows.map(r=>[r.question,r.statut,r.reponse].map(q).join(';'))].join('\r\n'));
+ zip.file('donnees.json',JSON.stringify({operation:o,zones:zs,observations:rows,syndic:synRows,
+  couverture:cov.map(c=>({lot:c.l.n,points:c.pts.map(p=>({sujet:p.s.l,statut:p.st==='ok'?'Constaté':p.st?STAT[p.st][0]:'Non traité'}))}))},null,2));
+ // rapport HTML
+ const title=[o.num,o.nom,o.bat].filter(Boolean).join(' · ');
+ let h=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} – Relevé PPPT</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;color:#18181B;max-width:960px;margin:0 auto;padding:24px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;border-bottom:2px solid #18181B;padding-bottom:4px;margin-top:32px;break-after:avoid}h3{font-size:15px;margin:18px 0 6px}
+.o{border:1px solid #E4E4E7;border-radius:8px;padding:10px;margin:8px 0;break-inside:avoid}.m{color:#52525B;font-size:13px}.d{color:#991B1B;font-weight:600}.g{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.g img{height:150px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #E4E4E7;padding:4px 6px;text-align:left}@media print{.g img{height:110px}}</style></head><body>
+<h1>${esc(title)}</h1><div class="m">${esc(o.adr||'')} · Relevé du ${new Date().toLocaleDateString('fr-FR')} · ${os.length} observations</div>
+<h2>Descriptif</h2><table>${OPF.slice(4).filter(([k])=>o[k]).map(([k,l])=>`<tr><th>${esc(l)}</th><td>${esc(o[k])}</td></tr>`).join('')||'<tr><td class="m">Non renseigné</td></tr>'}</table>`;
+ const block=x=>{const r=row(x);return `<div class="o"><div><b>#${r.n}</b> · ${esc(r.zone)} · <span class="m">${esc(r.portee)}</span>${r.priorite?` · <span class="d">${esc(r.priorite)}</span>`:''}</div>
+  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${r.note?`<div class="m">${esc(r.note)}</div>`:''}${r.description_ia?`<div class="m">IA : ${esc(r.description_ia)}${r.ia_a_verifier?' <b>(non vérifié)</b>':''}</div>`:''}
+  <div class="g">${files[x.id].filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${f}"><img src="${f}" alt=""></a>`).join('')}${files[x.id].filter(f=>!f.endsWith('.jpg')).map(f=>`<audio controls src="${f}"></audio>`).join('')}</div></div>`};
+ for(const c of cov){const lo=os.filter(x=>SJ[x.sujet]?.lot===c.l.id);
+  h+=`<h2>${esc(c.l.n)}</h2>`;
+  for(const s of SUJ.filter(s=>s.lot===c.l.id)){const ls=lo.filter(x=>x.sujet===s.id);const pt=c.pts.find(p=>p.s.id===s.id);
+   if(ls.length){h+=`<h3>${esc(s.l)}</h3>`+ls.map(block).join('')}
+   else if(pt){h+=`<h3>${esc(s.l)}</h3><div class="m">${pt.st?esc(STAT[pt.st][0]):'<span class="d">Non traité</span>'}</div>`}
+  }
+ }
+ const td=os.filter(x=>!x.sujet);if(td.length)h+=`<h2>À classer</h2>`+td.map(block).join('');
+ const zf=zs.filter(z=>z.fin&&!os.some(x=>x.zone===z.id));
+ if(zf.length)h+=`<h2>Zones sans observation</h2><table>${zf.map(z=>`<tr><td>${esc(z.n)}</td><td>${z.fin==='nv'?'Non visité':'Sans objet'}</td></tr>`).join('')}</table>`;
+ h+=`<h2>Informations syndic / documents</h2><table><tr><th>Question</th><th>Statut</th><th>Réponse</th></tr>${synRows.map(r=>`<tr><td>${esc(r.question)}</td><td>${esc(r.statut)}</td><td>${esc(r.reponse)}</td></tr>`).join('')}</table>`;
+ h+='</body></html>';
+ zip.file('rapport.html',h);
+ return zip.generateAsync({type:'blob',compression:'STORE'});
+}
+
+/* ============ DÉMARRAGE ============ */
+(async()=>{
+ try{await idb();const st=await dget('kv','state');if(st)S=Object.assign({ops:[],zones:[],obs:[],checks:{},syn:{}},st);const cf=await dget('kv','cfg');if(cf)CFG=Object.assign(CFG,cf)}
+ catch(e){app.innerHTML='<div class="main"><div class="empty">Stockage indisponible : '+esc(e.message)+'</div></div>';return}
+ render();
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+window.addEventListener('beforeunload',()=>{if(db)dput('kv','state',S)});
+}
+</script>
+</body>
+</html>
