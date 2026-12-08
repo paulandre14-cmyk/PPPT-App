@@ -235,6 +235,39 @@ const SYNST={dem:['À demander','t-bad'],env:['Demandé','t-warn'],recu:['Reçu'
 const OPF=[['num','N° affaire'],['nom','Nom de l\'opération'],['adr','Adresse'],['syndic','Syndic (cabinet)'],
  ['annee','Année de construction'],['logements','Nombre de logements (copropriété)'],['parcelle','Surface de la parcelle (m²)']];
 const PRIO=['Urgent','Court terme','Moyen terme','Long terme'];
+const ECH={'Urgent':'Année 1','Court terme':'Année 3','Moyen terme':'Année 6','Long terme':'Année 10'};
+// Préconisations de travaux proposées par élément (complétables avec « Autre »)
+const TRAV={
+ st_gen:['Reprise des fissures structurelles','Diagnostic structure (BET)'],st_pl:['Diagnostic structure (BET)','Renforcement du plancher'],st_ref:['Reprise des fissures'],st_fond:['Diagnostic géotechnique','Reprise en sous-œuvre'],
+ to_couv:['Réfection de la couverture avec isolation','Démoussage et traitement hydrofuge','Remplacement des tuiles cassées','Révision du faîtage et des rives'],
+ to_charp:['Traitement de la charpente','Remplacement des bois dégradés'],to_isol:['Isolation des combles R ≥ 7 m².K/W'],to_ep:['Remplacement des gouttières et descentes','Nettoyage des chéneaux et gouttières'],
+ to_deb:['Réfection des sous-faces de débords','Remise en peinture des lambris'],
+ fa_enduit:['Ravalement de façade','Reprise ponctuelle des fissures','Nettoyage de façade'],fa_isol:["Isolation thermique par l'extérieur R > 3,7 m².K/W"],
+ fa_soub:['Réfection du soubassement'],fa_can:['Réparation des caniveaux en pied de façade'],fa_balc:['Reprise des sous-faces de balcons','Traitement des aciers et ragréage','Réfection de l\'étanchéité des balcons'],
+ fa_gc:['Rehausse des garde-corps','Remplacement des garde-corps','Traitement anticorrosion et peinture'],
+ fe_men:['Remplacement des fenêtres simple vitrage par du double vitrage','Remplacement des menuiseries extérieures privatives (Uw ≤ 1,3 W/m².K)','Remplacement des vitrages cassés'],
+ fe_occ:['Remplacement des occultations','Remise en peinture des volets'],fe_porte:['Remise en peinture des portes palières','Remplacement par des portes palières isolantes'],fe_ete:['Pose de protections solaires'],
+ ca_infil:['Traitement des infiltrations (caniveaux, cuvelage)','Drainage périphérique'],ca_isol:['Isolation du plancher haut R > 3 m².K/W',"Retrait de l'isolant inflammable"],
+ ca_cloi:['Réfection du cloisonnement des caves'],ca_ecl:["Remplacement de l'éclairage (LED + détecteurs)"],ca_vent:['Amélioration de la ventilation du sous-sol'],
+ ca_murs:['Traitement des remontées capillaires','Reprise des fissures'],ca_plaf:['Traitement des aciers et ragréage'],
+ ve_vmc:["Installation d'une VMC hygroréglable type A","Installation d'une VMC hygroréglable type B",'Nettoyage des conduits et bouches'],ve_ea:["Pose d'entrées d'air hygroréglables"],ve_det:['Détalonnage des portes intérieures'],
+ ea_cpt:['Remplacement du compteur général'],ea_van:['Remplacement des vannes le nécessitant'],ea_dist:['Remplacement des canalisations (plomb / acier)'],ea_div:['Pose de compteurs divisionnaires avec télérelève'],
+ ev_chute:['Remplacement des chutes','Inspection caméra des réseaux'],ev_pied:['Remplacement du pied de chute abîmé'],ev_coll:['Inspection caméra et curage du collecteur','Réparation du collecteur'],ev_ep:['Réfection des regards'],
+ el_tab:['Mise en conformité du tableau des parties communes'],el_col:['Rénovation de la colonne montante'],el_ecl:["Remplacement de l'éclairage (LED + détecteurs)"],el_secu:['Mise en place des organes de protection'],
+ ga_col:['Remplacement de la colonne gaz','Pose de robinets de coupure'],ga_vg:['Création / dégagement de la ventilation de la gaine gaz'],ga_chau:['Remplacement par une chaudière gaz à condensation (rendement PCS ≥ 92 %)'],
+ ch_prod:['Remplacement des chaudières individuelles par des chaudières à condensation',"Mise en œuvre d'une pompe à chaleur air/eau","Mise en œuvre d'une pompe à chaleur air/air"],ch_ecs:["Mise en place d'un ballon thermodynamique"],
+ ch_reg:['Mise en place d\'une régulation (sonde extérieure, robinets thermostatiques)'],ch_chf:['Rénovation de la chaufferie'],
+ ci_rev:['Remise en peinture des parties communes','Remplacement du revêtement de sol'],ci_murs:['Remise en peinture des murs'],ci_plaf:['Remise en peinture des plafonds'],ci_sol:['Remplacement du revêtement de sol'],
+ ci_vit:['Remplacement du vitrage brisé','Remplacement des châssis de la cage'],ci_gc:['Refixation du garde-corps / de la main courante'],ci_acc:['Mise en accessibilité PMR'],ci_bal:['Remplacement des boîtes aux lettres'],
+ ci_ve:["Pré-équipement pour recharge des véhicules électriques"],ci_therm:['Isolation des circulations'],
+ lo_om:['Désencombrement du local','Mise en place d\'une ventilation'],lo_vo:['Condamnation du vide-ordures'],lo_velo:['Désencombrement du local'],lo_murs:['Remise en état des murs'],lo_sol:['Réfection du sol'],lo_cont:['Ajout de conteneurs'],
+ in_ext:['Mise en place / remplacement des extincteurs'],in_desf:["Installation d'un désenfumage",'Remplacement de la commande de désenfumage'],in_plan:["Mise en place d'un plan d'évacuation selon normes en vigueur"],
+ in_baes:['Installation de BAES'],in_cf:['Remplacement des portes coupe-feu'],in_risk:['Mise en conformité CF / PF des locaux à risque'],in_cs:['Contrôle de la colonne sèche'],in_acc:['Dégagement de la voie pompiers'],
+ as_cab:['Rénovation de la cabine'],as_mach:['Rénovation de la machinerie'],as_port:['Remplacement des portes palières'],as_conf:["Travaux de mise en conformité de l'ascenseur"],as_ct:['Mise en place d\'un contrat / contrôle technique'],
+};
+const TRAVDEF=['Réparation','Remplacement','Mise en conformité','Entretien / nettoyage','Diagnostic complémentaire'];
+const travFor=s=>TRAV[s.id]||TRAVDEF;
+const bestEch=x=>{const e=(x.trav||[]).map(t=>PRIO.indexOf(t.ech)).filter(i=>i>=0);return e.length?PRIO[Math.min(...e)]:null};
 const STAT={absent:['Absent','t-info'],inacc:['Inaccessible','t-warn'],syndic:['À demander au syndic','t-info'],so:['Sans objet','']};
 
 /* ============ STOCKAGE (IndexedDB) ============ */
@@ -267,7 +300,7 @@ const ob=()=>S.obs.find(o=>o.id===U.ob);
 const isDz=c=>c.startsWith('!');
 const cl=c=>c.replace(/^!/,'');
 const obNum=o=>obsOf(o.op).indexOf(o)+1;
-const hasDz=o=>o.sujet&&(o.cons||[]).some(isDz);
+const hasDz=o=>o.sujet&&((o.cons||[]).some(isDz)||!!(o.dzAutre||'').trim());
 const opTitle=o=>[o.num,o.nom].filter(Boolean).join(' · ');
 const bats=opId=>(S.ops.find(o=>o.id===opId)||{}).bats||[];
 const batOf=(opId,id)=>bats(opId).find(b=>b.id===id);
@@ -319,7 +352,7 @@ function dupBat(o,src,nom,copyDesc){
  let n=0;
  if(copyDesc)for(const x of S.obs.filter(x=>map[x.zone]&&x.sujet)){
   const cons=(x.cons||[]).filter(c=>!isDz(c));if(!cons.length&&!Object.keys(x.val||{}).length)continue;
-  S.obs.push({id:uid(),op:o.id,zone:map[x.zone],t:Date.now()+n,photos:[],sujet:x.sujet,cons,val:{...x.val},prio:null,port:x.port,note:'',audio:null,niv:x.niv||null,src:src.nom});n++;
+  S.obs.push({id:uid(),op:o.id,zone:map[x.zone],t:Date.now()+n,photos:[],sujet:x.sujet,cons,val:{...x.val},descAutre:x.descAutre||'',prio:null,port:x.port,note:'',audio:null,niv:x.niv||null,src:src.nom});n++;
  }
  save();return [b,n];
 }
@@ -449,13 +482,13 @@ function vVisite(){
  </div>`;
 }
 function cardObs(x){
- const s=SJ[x.sujet];const dz=(x.cons||[]).filter(isDz).map(cl);
+ const s=SJ[x.sujet];const dz=[...(x.cons||[]).filter(isDz).map(cl),...(x.dzAutre?[x.dzAutre]:[])];
  const vals=s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l} ${x.val[f.k]} ${f.u}`):[];
- const sub=[...(x.cons||[]).filter(c=>!isDz(c)),...vals].join(' · ');
+ const sub=[...(x.cons||[]).filter(c=>!isDz(c)),...(x.descAutre?[x.descAutre]:[]),...vals].join(' · ');
  return `<button class="card ${!s?'todo':dz.length?'alert':''}" data-act="openob" data-id="${x.id}">
   ${x.photos.length?`<img class="thumb" data-p="${x.photos[0]}" alt="">`:'<div class="thumb">sans photo</div>'}
   <div style="flex:1;display:flex;flex-direction:column;gap:4px">
-   <div class="row" style="flex-wrap:wrap;gap:6px">${s?`<span class="tag t-lot">${esc(LOTN[s.lot])}</span>`:'<span class="tag">À classer</span>'}${x.port==='priv'?'<span class="tag">Privatif</span>':''}${x.prio?`<span class="tag t-bad">${esc(x.prio)}</span>`:''}${x.niv?`<span class="tag">${esc(x.niv)}</span>`:''}${x.src?`<span class="tag">copie ${esc(x.src)}</span>`:''}${x.photos.length>1?`<span class="tag">${x.photos.length} photos</span>`:''}${x.iaCheck?'<span class="tag t-ai">IA · à vérifier</span>':''}${AIBUSY.has(x.id)?'<span class="tag t-ai">Analyse IA…</span>':''}</div>
+   <div class="row" style="flex-wrap:wrap;gap:6px">${s?`<span class="tag t-lot">${esc(LOTN[s.lot])}</span>`:'<span class="tag">À classer</span>'}${x.port==='priv'?'<span class="tag">Privatif</span>':''}${x.prio?`<span class="tag t-bad">${esc(x.prio)}</span>`:''}${(x.trav||[]).length?`<span class="tag t-info">${x.trav.length} préco</span>`:''}${x.niv?`<span class="tag">${esc(x.niv)}</span>`:''}${x.src?`<span class="tag">copie ${esc(x.src)}</span>`:''}${x.photos.length>1?`<span class="tag">${x.photos.length} photos</span>`:''}${x.iaCheck?'<span class="tag t-ai">IA · à vérifier</span>':''}${AIBUSY.has(x.id)?'<span class="tag t-ai">Analyse IA…</span>':''}</div>
    <div class="h">${s?esc(s.l):'Photo non classée'} <span class="mut">#${obNum(x)}</span></div>
    ${dz.length?`<div style="font-size:13px;color:var(--bad);font-weight:600">${esc(dz.join(' · '))}</div>`:''}
    ${sub?`<div class="mut">${esc(sub)}</div>`:''}
@@ -479,7 +512,7 @@ function vFiche(){
  </div>
  <div class="photos">
   ${x.photos.map((p,i)=>`<div class="ph"><img data-p="${p}" alt="Photo ${i+1}"><button data-act="rmph" data-i="${i}" aria-label="Retirer la photo">×</button></div>`).join('')}
-  <button class="addph" data-act="addph">+ photo<br>même sujet</button>
+  <button class="addph" data-act="addph">${x.photos.length?'+ photo<br>même élément':'+ Ajouter<br>une photo'}</button>
  </div>
  <div class="main">
   ${aiOn()?(AIBUSY.has(x.id)?`<div class="aib"><div class="h">Analyse IA en cours…</div><div class="mut">Tu peux continuer, le classement s'appliquera s'il n'y a pas de sujet choisi.</div></div>`
@@ -487,16 +520,31 @@ function vFiche(){
    :`<button class="btn ai" data-act="iarun" ${x.photos.length||x.note?'':'disabled'}>✨ Analyser avec l'IA</button>${x.aiErr?`<div class="mut" style="color:var(--bad)">${esc(x.aiErr)}</div>`:''}`):''}
   ${nivs?`<div class="sec">Niveau</div><div class="pills">${nivs.map(n=>`<button class="chip ${x.niv===n?'on':''}" data-act="niv" data-n="${n}">${n}</button>`).join('')}</div>`:''}
   <div class="sec">Élément</div>
-  ${sujAbove}<div class="pills">${pills}</div>${all}
-  ${s?`<div class="box">
-   <div class="row" style="gap:6px"><span class="tag t-lot">${esc(LOTN[s.lot])}</span><span class="h">${esc(s.l)}</span></div>
+  ${s&&!U.pickEl&&!U.showAll?`<div class="box" style="flex-direction:row;align-items:center;gap:8px"><span class="tag t-lot">${esc(LOTN[s.lot])}</span><span class="h sp" style="flex:1">${esc(s.l)}</span><button class="chip" data-act="pickel">Changer</button></div>`
+   :`${sujAbove}<div class="pills">${pills}</div>${all}`}
+  ${s?`
+  <div class="sec">Descriptif</div>
+  <div class="box">
    ${s.f.map(f=>{const v=x.val[f.k]||'';const bad=f.min!=null&&v!==''&&parseFloat(String(v).replace(',','.'))<f.min;
     return `<div class="fld"><label for="f_${f.k}">${esc(f.l)}</label><input id="f_${f.k}" class="in num" inputmode="decimal" data-fk="${f.k}" value="${esc(v)}"><span class="mut">${esc(f.u)}</span></div>
     <div class="alertline" id="al_${f.k}" ${bad?'':'hidden'}>Inférieur à ${esc(f.ref||'')} → désordre « ${esc(f.alert||'')} »</div>`}).join('')}
-   <div class="mut">Constats (plusieurs possibles) — orange = désordre</div>
-   <div class="pills">${s.c.map(c=>`<button class="chip ${isDz(c)?'dz':''} ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>
-   ${hasDz(x)?`<div class="mut">Priorité</div><div class="seg">${PRIO.map(p=>`<button class="${x.prio===p?'on':''}" data-act="prio" data-p="${p}">${p}</button>`).join('')}</div>`:''}
+   ${s.c.some(c=>!isDz(c))?`<div class="pills">${s.c.filter(c=>!isDz(c)).map(c=>`<button class="chip ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+   <input class="in" data-fx="descAutre" placeholder="Autre (préciser)" value="${esc(x.descAutre||'')}">
    <div class="seg"><button class="${x.port==='comm'?'on':''}" data-act="port" data-p="comm">Parties communes</button><button class="${x.port==='priv'?'on':''}" data-act="port" data-p="priv">Privatif</button></div>
+  </div>
+  <div class="sec">Désordres</div>
+  <div class="box">
+   ${s.c.some(isDz)?`<div class="pills">${s.c.filter(isDz).map(c=>`<button class="chip dz ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>`:''}
+   <input class="in" data-fx="dzAutre" placeholder="Autre désordre (préciser)" value="${esc(x.dzAutre||'')}">
+   ${!hasDz(x)?'<div class="mut">Aucun désordre : laisse vide.</div>':''}
+  </div>
+  <div class="sec">Préconisations de travaux</div>
+  <div class="box">
+   <div class="pills">${travFor(s).map(t=>`<button class="chip ${(x.trav||[]).some(q=>q.l===t)?'on':''}" data-act="trav" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <div class="row"><input class="in" id="travnew" placeholder="Autre préconisation"><button class="chip" style="flex:0 0 auto" data-act="travadd">Ajouter</button></div>
+   ${(x.trav||[]).map((t,i)=>`<div class="pt"><div class="row"><span class="sp" style="font-weight:600;font-size:15px">${esc(t.l)}</span><button class="ic" data-act="travdel" data-i="${i}" aria-label="Retirer la préconisation">×</button></div>
+    <div class="seg">${PRIO.map(p=>`<button class="${t.ech===p?'on':''}" data-act="travech" data-i="${i}" data-p="${p}">${p}</button>`).join('')}</div>
+    <div class="fld"><label for="tc_${i}" style="font-weight:400" class="mut">Estimation HT${t.ech?' · '+ECH[t.ech]:''}</label><input id="tc_${i}" class="in num" inputmode="numeric" data-tc="${i}" value="${esc(t.cout||'')}"><span class="mut">€</span></div></div>`).join('')}
   </div>`:'<div class="mut">Sans élément, l\'observation reste « à classer ». Tu pourras la ranger plus tard.</div>'}
   <div class="sec">Note (facultatif)</div>
   <textarea class="in" data-note placeholder="Précision, localisation…">${esc(x.note||'')}</textarea>
@@ -737,8 +785,8 @@ const A={
  cbat(el){U.cbat=el.dataset.b;U.lot=null;render()},
  shoot(){shoot('new')},
  addph(){shoot('add')},
- quick(el){const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null,niv:NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
- openob(el){U.ret=el.dataset.ret||null;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
+ quick(el){U.pickEl=false;const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null,niv:NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
+ openob(el){U.ret=el.dataset.ret||null;U.pickEl=false;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
  info(){go('info')},
  compte(){go('compte')},
  syncnow(){syncNow(true)},
@@ -757,9 +805,14 @@ const A={
  auto(el){CFG.auto=el.dataset.v==='1';saveCfg();render()},
  async iatest(){U.testing=true;U.testRes=null;render();try{const t=await callAI('Réponds uniquement par ce JSON : {"ok":true}',[]);U.testRes={ok:true,msg:'Connexion OK ('+(CFG.model||AIM[CFG.prov])+') : '+t.slice(0,60)}}catch(e){U.testRes={ok:false,msg:e.message}}U.testing=false;render()},
  dict(){if(U.dict){U.dict.stop();return}const r=new SR();r.lang='fr-FR';r.interimResults=false;r.continuous=false;const id=U.ob;r.onresult=e=>{const t=[...e.results].map(q=>q[0].transcript).join(' ');const x=S.obs.find(o=>o.id===id);if(x){x.note=(x.note?x.note.trim()+' ':'')+t;save()}};r.onend=()=>{U.dict=null;render()};r.onerror=e=>{toast('Dictée : '+e.error)};U.dict=r;r.start();render()},
- suj(el){const x=ob();x.iaCheck=false;if(x.sujet!==el.dataset.s){x.sujet=el.dataset.s;x.cons=[];x.val={};x.prio=null}U.showAll=false;save();render()},
+ pickel(){U.pickEl=true;render()},
+ trav(el){const x=ob();x.trav=x.trav||[];const t=el.dataset.t;const i=x.trav.findIndex(q=>q.l===t);if(i>=0)x.trav.splice(i,1);else x.trav.push({l:t,ech:hasDz(x)?'Court terme':'Moyen terme',cout:''});x.prio=bestEch(x);save();render()},
+ travadd(){const x=ob();const v=($('#travnew').value||'').trim();if(!v)return;x.trav=x.trav||[];x.trav.push({l:v,ech:'Moyen terme',cout:''});x.prio=bestEch(x);save();render()},
+ travdel(el){const x=ob();x.trav.splice(+el.dataset.i,1);x.prio=bestEch(x);save();render()},
+ travech(el){const x=ob();const t=x.trav[+el.dataset.i];t.ech=t.ech===el.dataset.p?null:el.dataset.p;x.prio=bestEch(x);save();render()},
+ suj(el){const x=ob();x.iaCheck=false;U.pickEl=false;if(x.sujet!==el.dataset.s){x.sujet=el.dataset.s;x.cons=[];x.val={};x.prio=null;x.trav=[];x.descAutre='';x.dzAutre=''}U.showAll=false;save();render()},
  all(){U.showAll=!U.showAll;render()},
- cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;x.cons=x.cons.includes(c)?x.cons.filter(q=>q!==c):[...x.cons,c];if(!hasDz(x))x.prio=null;save();render()},
+ cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;x.cons=x.cons.includes(c)?x.cons.filter(q=>q!==c):[...x.cons,c];save();render()},
  prio(el){const x=ob();x.iaCheck=false;x.prio=x.prio===el.dataset.p?null:el.dataset.p;save();render()},
  port(el){ob().port=el.dataset.p;ob().iaCheck=false;save();render()},
  rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);ddel('blobs',p);save();render()},
@@ -811,6 +864,8 @@ document.addEventListener('submit',e=>{
 document.addEventListener('input',e=>{
  const t=e.target;const x=ob();
  if(t.dataset.note!==undefined&&x){x.note=t.value;save()}
+ if(t.dataset.fx&&x){const had=hasDz(x);x[t.dataset.fx]=t.value;x.iaCheck=false;save();if(had!==hasDz(x))softRender();return}
+ if(t.dataset.tc!==undefined&&x){x.trav[+t.dataset.tc].cout=t.value.replace(/[^0-9 ]/g,'').trim();save();return}
  if(t.dataset.opf){op()[t.dataset.opf]=t.value;save();return}
  if(t.dataset.syn){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][t.dataset.syn]=S.syn[o][t.dataset.syn]||{};a.txt=t.value;save();return}
  if(t.dataset.cfg){CFG[t.dataset.cfg]=t.value.trim();saveCfg();return}
@@ -1028,10 +1083,11 @@ async function buildZip(){
  const zn=id=>zPath(zone(id));
  const bn=id=>{const z=zone(id);return z&&z.bat?(batOf(o.id,z.bat)||{}).nom:'Commun'};
  const row=x=>{const s=SJ[x.sujet];return {n:obNum(x),date:new Date(x.t).toLocaleString('fr-FR'),batiment:bn(x.zone),lieu:zn(x.zone),niveau:x.niv||'',lot:s?LOTN[s.lot]:'À classer',sujet:s?s.l:'',portee:x.port==='priv'?'Privatif':'Parties communes',
-  constats:(x.cons||[]).filter(c=>!isDz(c)).join(', '),desordres:(x.cons||[]).filter(isDz).map(cl).join(', '),
+  constats:[...(x.cons||[]).filter(c=>!isDz(c)),...(x.descAutre?[x.descAutre]:[])].join(', '),desordres:[...(x.cons||[]).filter(isDz).map(cl),...(x.dzAutre?[x.dzAutre]:[])].join(', '),
+  preconisations:(x.trav||[]).map(t=>t.l+(t.ech?' ('+t.ech+')':'')+(t.cout?' – '+t.cout+' € HT':'')).join(' ; '),
   valeurs:s?s.f.filter(f=>x.val[f.k]).map(f=>`${f.l}=${x.val[f.k]} ${f.u}`).join(', '):'',priorite:x.prio||'',note:x.note||'',description_ia:x.aiDesc||'',ia_a_verifier:x.iaCheck?'oui':'',copie_de:x.src||'',fichiers:files[x.id].join(' ')}};
  const rows=os.map(row);
- const H=Object.keys(rows[0]||{n:0,date:0,batiment:0,lieu:0,niveau:0,lot:0,sujet:0,portee:0,constats:0,desordres:0,valeurs:0,priorite:0,note:0,description_ia:0,ia_a_verifier:0,copie_de:0,fichiers:0});
+ const H=Object.keys(rows[0]||{n:0,date:0,batiment:0,lieu:0,niveau:0,lot:0,sujet:0,portee:0,constats:0,desordres:0,preconisations:0,valeurs:0,priorite:0,note:0,description_ia:0,ia_a_verifier:0,copie_de:0,fichiers:0});
  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
  zip.file('observations.csv','﻿'+[H.join(';'),...rows.map(r=>H.map(h=>q(r[h])).join(';'))].join('\r\n'));
  const BS=bats(o.id);const covB=BS.map(b=>({b,c:coverage(o.id,b.id)}));
@@ -1050,14 +1106,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
 <table style="margin-top:10px"><tr><th>Bâtiment</th><th>Cages</th><th>Niveaux</th><th>Sous-sol</th><th>Ascenseur</th><th>Vide-ordures</th><th>Façades</th></tr>${BS.map(b=>{const zb=zs.filter(z=>z.bat===b.id);const c=b.cfg||{};
  const cg=[...new Set(zb.filter(z=>LSEC[z.t]==='pc').map(z=>z.cage))];const ssl=zb.filter(z=>LSEC[z.t]==='ss'&&z.t!=='ssd').map(z=>z.n);
  return `<tr><td>${esc(b.nom)}</td><td>${esc(cg.join(', ')||'–')}</td><td>${c.niv!=null?'R+'+c.niv:''}${zb.some(z=>z.t==='comb')?' + combles':''}</td><td>${zb.some(z=>z.t==='ssd')?esc(ssl.join(', ')||'oui'):'non'}</td><td>${zb.some(z=>z.t==='asc')?'oui':'non'}</td><td>${zb.some(z=>z.t==='vo')?'oui':'non'}</td><td>${esc(zb.filter(z=>z.t==='fac').map(zLab).join(' · '))}</td></tr>`}).join('')}</table>`;
- const sig=x=>canon({s:x.sujet,c:[...(x.cons||[])].sort(),v:x.val||{},p:x.port,pr:x.prio||null});
+ const sig=x=>canon({s:x.sujet,c:[...(x.cons||[])].sort(),v:x.val||{},p:x.port,pr:x.prio||null,da:x.descAutre||'',za:x.dzAutre||'',t:(x.trav||[]).map(t=>[t.l,t.ech])});
  const where=g=>{const bs=[...new Set(g.map(x=>bn(x.zone)))];const lieux=[...new Set(g.map(x=>{const z=zone(x.zone);return z?((z.cage?'Cage '+z.cage+' – ':'')+zLab(z)+(x.niv?' ('+x.niv+')':'')):''}))];
   const bl=BS.length>1&&bs.length===BS.length&&!bs.includes('Commun')?'Tous les bâtiments ('+BS.length+')':bs.join(', ');
   return `<b>${esc(bl)}</b> · ${esc(lieux.slice(0,6).join(' ; '))}${lieux.length>6?' …':''}`};
  const grp=g=>{const r=row(g[0]);const notes=[...new Set(g.map(x=>x.note).filter(Boolean))];const ia=g.find(x=>x.aiDesc);
   const ph=g.flatMap(x=>files[x.id]).filter(f=>f.endsWith('.jpg')).slice(0,8);const au=g.flatMap(x=>files[x.id]).filter(f=>!f.endsWith('.jpg'));
   return `<div class="o"><div>${where(g)} · <span class="m">${esc(r.portee)} · #${g.map(obNum).join(', #')}</span>${r.priorite?` · <span class="d">${esc(r.priorite)}</span>`:''}</div>
-  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${notes.map(n=>`<div class="m">${esc(n)}</div>`).join('')}${ia?`<div class="m">IA : ${esc(ia.aiDesc)}${g.some(x=>x.iaCheck)?' <b>(non vérifié)</b>':''}</div>`:''}
+  ${r.constats?`<div>${esc(r.constats)}</div>`:''}${r.desordres?`<div class="d">Désordres : ${esc(r.desordres)}</div>`:''}${r.valeurs?`<div>${esc(r.valeurs)}</div>`:''}${(g[0].trav||[]).length?`<div><b>Préconisations :</b> ${esc(g[0].trav.map(t=>t.l+(t.ech?' – '+t.ech:'')).join(' ; '))}${g.some(x=>(x.trav||[]).some(t=>t.cout))?` <span class="m">(${esc(g.map(x=>(x.trav||[]).reduce((a,t)=>a+(parseInt(String(t.cout).replace(/\s/g,''))||0),0)).reduce((a,b)=>a+b,0).toLocaleString('fr-FR'))} € HT au total)</span>`:''}</div>`:''}${notes.map(n=>`<div class="m">${esc(n)}</div>`).join('')}${ia?`<div class="m">IA : ${esc(ia.aiDesc)}${g.some(x=>x.iaCheck)?' <b>(non vérifié)</b>':''}</div>`:''}
   <div class="g">${ph.map(f=>`<a href="${f}"><img src="${f}" alt=""></a>`).join('')}${au.map(f=>`<audio controls src="${f}"></audio>`).join('')}</div></div>`};
  const block=x=>grp([x]);
  const lotsUsed=LOTS.filter(l=>covB.some(({c})=>c.some(q=>q.l.id===l.id))||os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id));
@@ -1073,6 +1129,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
     h+=`<div class="m">${Object.entries(byS).map(([st,bs])=>`${st==='Non traité'?'<span class="d">Non traité</span>':esc(st)} : ${esc(BS.length>1&&bs.length===BS.length?'tous les bâtiments':bs.join(', '))}`).join(' · ')}</div>`}
   }
  }
+ const TR=os.filter(x=>x.sujet&&(x.trav||[]).length).flatMap(x=>x.trav.map(t=>({x,t})));
+ if(TR.length){const G={};for(const {x,t} of TR){const k=SJ[x.sujet].lot+'|'+t.l+'|'+(t.ech||'');(G[k]=G[k]||{lot:LOTN[SJ[x.sujet].lot],l:t.l,ech:t.ech,c:0,n:0,bs:new Set()});G[k].c+=parseInt(String(t.cout).replace(/\s/g,''))||0;G[k].n++;G[k].bs.add(bn(x.zone))}
+  const cols=PRIO;const tot=cols.map(c=>Object.values(G).filter(g=>g.ech===c).reduce((a,g)=>a+g.c,0));
+  h+=`<h2>Planification des travaux</h2><table><tr><th>Élément</th><th>Travaux</th><th>Bâtiments</th>${cols.map(c=>`<th>${esc(ECH[c])}<br><span class="m">${esc(c)}</span></th>`).join('')}</tr>${Object.values(G).sort((a,b)=>cols.indexOf(a.ech)-cols.indexOf(b.ech)).map(g=>`<tr><td>${esc(g.lot)}</td><td>${esc(g.l)}</td><td>${esc(BS.length>1&&g.bs.size===BS.length?'Tous':[...g.bs].join(', '))}</td>${cols.map(c=>`<td style="text-align:right">${g.ech===c?(g.c?g.c.toLocaleString('fr-FR')+' €':'✓'):''}</td>`).join('')}</tr>`).join('')}<tr><th colspan="3">Total estimé HT</th>${tot.map(v=>`<th style="text-align:right">${v?v.toLocaleString('fr-FR')+' €':''}</th>`).join('')}</tr></table><div class="m">Montants estimatifs hors taxes saisis sur le terrain, hors honoraires et frais annexes.</div>`}
  const td=os.filter(x=>!x.sujet);if(td.length)h+=`<h2>À classer</h2>`+td.map(block).join('');
  const zf=orderedZones(o.id).filter(z=>z.fin&&!os.some(x=>x.zone===z.id));
  if(zf.length)h+=`<h2>Lieux sans observation</h2><table>${zf.map(z=>`<tr><td>${esc(zPath(z))}</td><td>${z.fin==='nv'?'Non visité':'Sans objet'}</td></tr>`).join('')}</table>`;
