@@ -360,7 +360,7 @@ function vFiche(){
  const all=U.showAll?LOTS.map(l=>`<div class="sec">${esc(l.n)}</div><div class="pills">${SUJ.filter(q=>q.lot===l.id).map(q=>`<button class="pill ${q.id===x.sujet?'on':''}" data-act="suj" data-s="${q.id}">${esc(q.l)}</button>`).join('')}</div>`).join('')+`<button class="pill dash" data-act="all">Réduire</button>`:'';
  const sujAbove=s&&list&&!list.includes(s)?`<div class="pills"><button class="pill on">${esc(s.l)} · ${esc(LOTN[s.lot])}</button></div>`:'';
  return `<div class="top" style="padding-bottom:10px">
-  <div class="row"><button class="back" data-act="closefiche">${IC.back}${esc(z?z.n:'')}</button><div class="sp"></div><span class="small">Obs. #${obNum(x)}</span></div>
+  <div class="row"><button class="back" data-act="closefiche">${IC.back}${U.ret==='cov'?'Couverture':esc(z?z.n:'')}</button><div class="sp"></div><span class="small">Obs. #${obNum(x)}</span></div>
  </div>
  <div class="photos">
   ${x.photos.map((p,i)=>`<div class="ph"><img data-p="${p}" alt="Photo ${i+1}"><button data-act="rmph" data-i="${i}" aria-label="Retirer la photo">×</button></div>`).join('')}
@@ -414,9 +414,13 @@ function vCov(){
    const extra=SUJ.filter(s=>s.lot===c.l.id&&!s.req).map(s=>[s,os.filter(x=>x.sujet===s.id).length]).filter(a=>a[1]);
    return `<div class="lotrow"><button data-act="lot" data-l="${c.l.id}" class="row" style="background:none;border:none;padding:0;min-height:36px;text-align:left">
     <span class="sp" style="font-weight:${open?700:500}">${esc(c.l.n)}</span><span class="prog"><i style="width:${p}%;background:${col}"></i></span><span style="width:38px;text-align:right;font-weight:600;font-size:14px">${c.done}/${c.tot}</span></button>
-    ${open?c.pts.map(pt=>`<div class="pt"><div class="row"><span class="sp" style="font-size:14px">${esc(pt.s.l)}</span>${pt.st==='ok'?`<span class="tag t-ok">Constaté (${pt.n})</span>`:pt.st?`<span class="tag ${STAT[pt.st][1]}">${STAT[pt.st][0]}</span>`:'<span class="tag t-bad">Non traité</span>'}</div>
-     ${pt.st!=='ok'?`<div class="pills">${Object.entries(STAT).map(([k,v])=>`<button class="chip ${pt.st===k?'on':''}" data-act="chk" data-s="${pt.s.id}" data-k="${k}">${v[0]}</button>`).join('')}</div>`:''}</div>`).join('')
-     +extra.map(([s,n])=>`<div class="pt"><div class="row"><span class="sp mut">${esc(s.l)}</span><span class="tag t-ok">${n} obs.</span></div></div>`).join(''):''}
+    ${open?SUJ.filter(q=>q.lot===c.l.id).sort((a,b)=>b.req-a.req).map(q=>{const pt=c.pts.find(p=>p.s.id===q.id);const lst=os.filter(x=>x.sujet===q.id);
+     const tag=lst.length?`<span class="tag t-ok">Constaté (${lst.length})</span>`:pt?(pt.st?`<span class="tag ${STAT[pt.st][1]}">${STAT[pt.st][0]}</span>`:'<span class="tag t-bad">Non traité</span>'):'<span class="tag">Facultatif</span>';
+     return `<div class="pt"><div class="row"><span class="sp" style="font-size:15px;font-weight:${q.req?600:400}">${esc(q.l)}</span>${tag}</div>
+      ${lst.map(x=>{const dz=(x.cons||[]).filter(isDz).map(cl);const nd=(x.cons||[]).filter(c=>!isDz(c));
+       return `<button class="card" style="padding:8px 10px;gap:10px" data-act="openob" data-id="${x.id}" data-ret="cov">${x.photos.length?`<img class="thumb" style="width:40px;height:40px" data-p="${x.photos[0]}" alt="">`:''}<span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px">#${obNum(x)} · ${esc(zone(x.zone)?.n||'')}</span><span class="mut" style="${dz.length?'color:var(--bad)':''}">${esc([...dz,...nd].join(' · ')||'à compléter')}</span></span></button>`}).join('')}
+      <div class="pills"><button class="chip" style="border-color:var(--ink);font-weight:600" data-act="fill" data-s="${q.id}">${lst.length?'+ Ajouter':'Compléter'}</button>
+      ${pt&&!lst.length?Object.entries(STAT).map(([k,v])=>`<button class="chip ${pt.st===k?'on':''}" data-act="chk" data-s="${q.id}" data-k="${k}">${v[0]}</button>`).join(''):''}</div></div>`}).join(''):''}
    </div>`}).join('')}
  </div>
  <div class="bar"><button class="btn dark" data-act="export">Terminer la visite / exporter</button></div>`;
@@ -533,7 +537,7 @@ const A={
  shoot(){shoot('new')},
  addph(){shoot('add')},
  quick(el){const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
- openob(el){const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
+ openob(el){U.ret=el.dataset.ret||null;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
  info(){go('info')},
  synst(el){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][el.dataset.q]=S.syn[o][el.dataset.q]||{};a.st=el.dataset.k;save();render()},
  async syncopy(){const o=op();const l=SYN.filter(q=>['dem','env'].includes(synSt(o.id,q.id))).map(q=>'- '+q.l).join('\n');
@@ -563,8 +567,13 @@ const A={
   }catch(e){toast('Micro indisponible : '+e.message)}
  },
  recstop(){if(U.rec)U.rec.mr.stop()},
- closefiche(){if(U.rec)U.rec.mr.stop();cleanEmpty();go('visite')},
- next(){if(U.rec)U.rec.mr.stop();cleanEmpty();U.view='visite';render();shoot('new')},
+ closefiche(){if(U.rec)U.rec.mr.stop();cleanEmpty();const r=U.ret||'visite';U.ret=null;go(r)},
+ fill(el){const q=SJ[el.dataset.s];const zs=zonesOf(U.op);const cur=zone(U.zone);
+  const z=(cur&&(cur.t==='aut'||q.z.includes(cur.t)))?cur:(zs.find(z=>q.z.includes(z.t))||cur||zs[0]);
+  if(!z){toast('Crée d\'abord une zone');return}
+  const o={id:uid(),op:U.op,zone:z.id,t:Date.now(),photos:[],sujet:q.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};
+  S.obs.push(o);U.zone=z.id;save();U.ret='cov';go('fiche',{ob:o.id,showAll:false})},
+ next(){if(U.rec)U.rec.mr.stop();cleanEmpty();U.ret=null;U.view='visite';render();shoot('new')},
  delob(){U.sheet={k:'confirm',msg:"Supprimer cette observation et ses photos ?",fn:()=>{delObs(ob());U.view='visite'}};render()},
  confirmok(){const f=U.sheet.fn;U.sheet=null;f();render()},
  todo(){go('todo')},
