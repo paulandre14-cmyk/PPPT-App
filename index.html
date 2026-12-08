@@ -600,12 +600,21 @@ function vCompte(){
     ${SY.last?`<div class="mut">Dernière synchro : ${new Date(SY.lastLocal||Date.now()).toLocaleString('fr-FR')}</div>`:''}
     <button class="btn dark" data-act="syncnow" ${SY.busy?'disabled':''}>${SY.busy?'Synchronisation…':'Synchroniser maintenant'}</button>
     <button class="btn" data-act="logout">Se déconnecter</button></div>
+    <form class="box" data-form="setpw"><div class="h">Mot de passe</div>
+     <div class="mut">Définis un mot de passe pour te connecter sur un autre appareil (PC, tablette) sans attendre de mail.</div>
+     <input class="in" name="pw" type="password" autocomplete="new-password" minlength="8" placeholder="Nouveau mot de passe (8 caractères min.)" required>
+     <button class="btn dark">Enregistrer le mot de passe</button>${SY.pwmsg?`<div class="mut">${esc(SY.pwmsg)}</div>`:''}</form>
     <div class="mut">Sur un nouveau téléphone ou sur le PC : connecte-toi avec la même adresse, tout est restauré. Les photos se téléchargent à l'affichage.</div>`
   :`<form class="box" data-form="login"><div class="h">Connexion</div>
     <div class="mut">Saisis ton adresse : tu reçois un lien par mail. Ouvre-le <b>sur cet appareil</b>, dans Chrome.</div>
     <input class="in" name="email" type="email" inputmode="email" autocomplete="email" placeholder="adresse@mail.fr" required value="${esc(SY.email||'')}">
     <button class="btn dark">Recevoir le lien de connexion</button>
     ${SY.msg?`<div class="mut">${esc(SY.msg)}</div>`:''}</form>
+    <form class="box" data-form="loginpw"><div class="h">Connexion avec mot de passe</div>
+     <div class="mut">Si tu as déjà défini un mot de passe sur un appareil connecté.</div>
+     <input class="in" name="email" type="email" autocomplete="username" placeholder="adresse@mail.fr" required value="${esc(SY.email||'')}">
+     <input class="in" name="pw" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+     <button class="btn dark">Se connecter</button>${SY.pwmsg?`<div class="mut">${esc(SY.pwmsg)}</div>`:''}</form>
     <div class="mut">Sans connexion, l'appli fonctionne normalement mais rien n'est sauvegardé hors du téléphone.</div>`}
  </div>`;
 }
@@ -790,8 +799,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=new FormData(e.target);
+ if(e.target.dataset.form==='setpw'){SY.pwmsg='Enregistrement…';render();sb.auth.updateUser({password:String(f.get('pw'))}).then(({error})=>{SY.pwmsg=error?('Erreur : '+trErr(error.message)):'Mot de passe enregistré. Utilise-le sur tes autres appareils.';render()});return}
+ if(e.target.dataset.form==='loginpw'){const em=String(f.get('email')||'').trim();SY.email=em;SY.pwmsg='Connexion…';render();
+  sb.auth.signInWithPassword({email:em,password:String(f.get('pw'))}).then(({error})=>{SY.pwmsg=error?('Erreur : '+trErr(error.message)):'';render()});return}
  if(e.target.dataset.form==='login'){const em=String(f.get('email')||'').trim();SY.email=em;SY.msg='Envoi…';render();
-  sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname.replace(/index\.html$/,'')}}).then(({error})=>{SY.msg=error?('Erreur : '+error.message):'Lien envoyé à '+em+'. Ouvre le mail sur cet appareil.';render()});return}
+  sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname.replace(/index\.html$/,'')}}).then(({error})=>{SY.msg=error?('Erreur : '+trErr(error.message)):'Lien envoyé à '+em+'. Ouvre le mail sur cet appareil.';render()});return}
  if(e.target.dataset.form==='newop'){const d=Object.fromEntries(f);d.ssLoc=f.getAll('ssLoc');if(!String(d.nom||'').trim())return;U.newop=null;const o=newOp(d);
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   U.op=o.id;U.cbat=o.bats[0].id;U.zone=orderedZones(o.id)[0].id;go('visite')}
@@ -899,6 +911,12 @@ document.addEventListener('focusout',()=>{if(U.pending){U.pending=false;setTimeo
 const SB_URL='https://uthcyaoumtomcphqzdoa.supabase.co',SB_KEY='sb_publishable_4Xl9xeEHJzAkAniNfcVDrg_ENuLBwQR';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
 const SY={session:null,st:'off',msg:'',busy:false,pending:0,meta:{last:null,sh:{},blobs:{}}};
+function trErr(m){m=String(m||'');
+ if(/rate limit|security purposes|seconds/i.test(m))return "trop de mails envoyés récemment (limite du service gratuit). Réessaie dans une heure, ou connecte-toi avec un mot de passe.";
+ if(/Invalid login credentials/i.test(m))return 'adresse ou mot de passe incorrect (as-tu défini un mot de passe sur ton téléphone ?)';
+ if(/Password should be|weak/i.test(m))return 'mot de passe trop faible (8 caractères minimum).';
+ if(/different from the old/i.test(m))return 'le nouveau mot de passe doit être différent de l\'ancien.';
+ return m}
 function syncLabel(){if(!sb||!SY.session)return 'Synchro : off';if(SY.busy)return 'Synchro…';if(!navigator.onLine)return 'Hors ligne'+(SY.pending?' · '+SY.pending+' en attente':'');if(SY.st==='err')return 'Synchro : erreur';return SY.pending?SY.pending+' en attente':'Synchronisé'}
 const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length};
