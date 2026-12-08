@@ -760,10 +760,31 @@ function vSheet(){
 function render(){
  const v={compte:vCompte,info:vInfo,cfg:vCfg,home:vHome,visite:vVisite,fiche:vFiche,todo:vTodo,cov:vCov,export:vExport}[U.view]||vHome;
  app.innerHTML=v()+vSheet();
+ syncHist();
  hydrate();
  document.querySelectorAll('audio[data-a]').forEach(async a=>{a.src=await purl(a.dataset.a)});
  if(U.view==='home'&&navigator.storage&&navigator.storage.estimate){navigator.storage.estimate().then(e=>{const s=$('#stor');if(s)s.textContent=`Données sur ce téléphone · ${(e.usage/1048576).toFixed(0)} Mo utilisés`}).catch(()=>{})}
 }
+/* ---- bouton retour du téléphone ---- */
+let hArmed=false,hSkip=false;
+const atRoot=()=>U.view==='home'&&!U.sheet&&!U.newop;
+function syncHist(){try{if(!atRoot()&&!hArmed){history.pushState({pppt:1},'');hArmed=true}else if(atRoot()&&hArmed){hArmed=false;hSkip=true;history.back()}}catch(e){}}
+function backAction(){
+ const sh=U.sheet;
+ if(sh){if(sh.k==='zones'){const T=U.tree||{};if(T.sec){U.tree={b:T.b};return render()}if(T.b){U.tree={};return render()}}
+  else if(['addlog','addlieu','ren','renbat','dupbat'].includes(sh.k)){U.sheet={k:'zones'};return render()}
+  U.sheet=null;return render()}
+ if(U.newop){U.newop=null;return render()}
+ if(U.dict){try{U.dict.stop()}catch(e){}}
+ switch(U.view){
+  case 'fiche':return A.closefiche();
+  case 'visite':return go('home');
+  case 'cov':case 'todo':case 'info':return go('visite');
+  case 'export':case 'compte':case 'cfg':return go(U.from&&U.from!==U.view?U.from:'home');
+  default:return go('home');
+ }
+}
+window.addEventListener('popstate',()=>{if(hSkip){hSkip=false;return}hArmed=false;backAction();syncHist()});
 const go=(v,extra={})=>{Object.assign(U,extra,{view:v});window.scrollTo(0,0);render()};
 
 function setZone(id){U.zone=id;const o=op();if(!o)return;o.lastZone=id;o.recent=[id,...(o.recent||[]).filter(x=>x!==id)].slice(0,5);const z=zone(id);if(z&&z.bat)U.cbat=z.bat;save()}
@@ -809,7 +830,7 @@ const A={
  quick(el){U.pickEl=false;const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null,niv:NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
  openob(el){U.ret=el.dataset.ret||null;U.pickEl=false;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
  info(){go('info')},
- compte(){go('compte')},
+ compte(){U.from=U.view;go('compte')},
  syncnow(){syncNow(true)},
  async logout(){await sb.auth.signOut();SY.session=null;SY.msg='';render()},
  synst(el){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][el.dataset.q]=S.syn[o][el.dataset.q]||{};a.st=el.dataset.k;save();render()},
@@ -821,7 +842,7 @@ const A={
  iaok(){const x=ob();x.iaCheck=false;save();render()},
  iarun(){runAI(U.ob,true)},
  async iaall(){const ids=obsOf(U.op).filter(x=>!x.sujet).map(x=>x.id);let i=0;for(const id of ids){i++;U.batch=i+'/'+ids.length;render();await runAI(id,false)}U.batch=null;render();toast('Classement IA terminé')},
- cfg(){U.testRes=null;go('cfg')},
+ cfg(){U.from=U.view;U.testRes=null;go('cfg')},
  prov(el){CFG.prov=el.dataset.p;CFG.model=AIM[CFG.prov]||'';saveCfg();U.testRes=null;render()},
  auto(el){CFG.auto=el.dataset.v==='1';saveCfg();render()},
  async iatest(){U.testing=true;U.testRes=null;render();try{const t=await callAI('Réponds uniquement par ce JSON : {"ok":true}',[]);U.testRes={ok:true,msg:'Connexion OK ('+(CFG.model||AIM[CFG.prov])+') : '+t.slice(0,60)}}catch(e){U.testRes={ok:false,msg:e.message}}U.testing=false;render()},
@@ -859,7 +880,7 @@ const A={
  cov(){go('cov')},
  lot(el){U.lot=U.lot===el.dataset.l?null:el.dataset.l;render()},
  chk(el){const k=ckey(U.op,U.cbat,el.dataset.s);S.checks[k]=S.checks[k]===el.dataset.k?undefined:el.dataset.k;if(!S.checks[k])delete S.checks[k];save();render()},
- export(){if(U.exp)URL.revokeObjectURL(U.exp.url);U.exp=null;if(U.pdf)URL.revokeObjectURL(U.pdf.url);U.pdf=null;go('export')},
+ export(){if(U.view!=='export')U.from=U.view;if(U.exp)URL.revokeObjectURL(U.exp.url);U.exp=null;if(U.pdf)URL.revokeObjectURL(U.pdf.url);U.pdf=null;go('export')},
  expop(el){U.op=el.dataset.id;U.cbat=null;const z=orderedZones(U.op);U.zone=(op().lastZone&&zone(op().lastZone))?op().lastZone:(z[0]&&z[0].id);A.export()},
  fin(el){zone(el.dataset.z).fin=el.dataset.k==='suppr'?null:el.dataset.k;save();render()},
  async mkpdf(el){el.disabled=true;el.textContent='Préparation…';try{const o=op();const b=await buildPdf(o,(d,t)=>{el.textContent='Photos '+d+' / '+t+'…'});if(U.pdf)URL.revokeObjectURL(U.pdf.url);
