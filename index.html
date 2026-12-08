@@ -602,8 +602,15 @@ function vExport(){
  return `<div class="top"><div class="row"><button class="back" data-act="visite">${IC.back}Visite</button><div class="sp"></div><button class="btn ghost" style="flex:0 0 auto" data-act="cov">Couverture</button></div><div class="ttl">Export</div>
   <div class="small">${os.length} observations · ${zs.length-empty.length} lieu${zs.length-empty.length>1?'x':''} utilisé${zs.length-empty.length>1?'s':''}</div></div>
  <div class="main">
+  <div class="box" style="border:1.5px solid ${U.pdf?'#86EFAC':'var(--line)'}"><div class="h">Rapport PDF</div>
+   <div class="mut">Mise en page Tripode : garde, sommaire, synthèse et planification des travaux, descriptif, un chapitre par lot (caractéristiques, désordres, préconisations, photos), questions syndic, annexe photos.</div>
+   ${U.pdf?`<div class="mut">${esc(U.pdf.name)} · ${(U.pdf.blob.size/1048576).toFixed(1)} Mo</div>
+    ${navigator.canShare&&navigator.canShare({files:[U.pdf.file]})?`<button class="btn pri" data-act="sharepdf">Partager le PDF</button>`:''}
+    <a class="btn" href="${U.pdf.url}" download="${esc(U.pdf.name)}" style="text-decoration:none;color:inherit">Télécharger le PDF</a>
+    <a class="btn" href="${U.pdf.url}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Ouvrir le PDF</a>`:''}
+   <button class="btn ${U.pdf?'':'pri'}" data-act="mkpdf">${U.pdf?'Régénérer le PDF':'Générer le rapport PDF'}</button></div>
   ${E?`<div class="box" style="border:1.5px solid #86EFAC"><div class="h">Export prêt · ${(E.blob.size/1048576).toFixed(1)} Mo</div>
-   <div class="mut">${esc(E.name)} : rapport.html (photos), observations.csv, donnees.json, dossier photos/.</div>
+   <div class="mut">${esc(E.name)} : rapport.pdf, rapport.html (photos), observations.csv, donnees.json, dossier photos/.</div>
    ${navigator.canShare&&navigator.canShare({files:[E.file]})?`<button class="btn pri" data-act="share">Partager (Drive, mail…)</button>`:''}
    <a class="btn" href="${E.url}" download="${esc(E.name)}" style="text-decoration:none;color:inherit">Télécharger le ZIP</a></div>`:''}
   ${miss.length?`<div class="box" style="border:1.5px solid #FCA5A5"><div class="h" style="color:var(--bad)">${miss.length} point${miss.length>1?'s':''} non traité${miss.length>1?'s':''}</div><div class="mut">${esc(miss.join(' · '))}</div><button class="chip" data-act="cov" style="align-self:flex-start">Compléter dans Couverture</button></div>`:''}
@@ -616,7 +623,7 @@ function vExport(){
   <div class="mut">« Non visité » et « Sans objet » apparaissent au rapport. « Supprimer » retire le lieu de l'export (il reste dans l'appli).</div>
 
  </div>
- <div class="bar"><button class="btn pri" data-act="mkzip">${E?'Régénérer':'Générer'} l'export ZIP</button></div>`;
+ <div class="bar"><button class="btn" data-act="mkzip">${E?'Régénérer':'Générer'} l'archive ZIP (PDF + photos + CSV)</button></div>`;
 }
 
 const synSt=(opId,q)=>((S.syn[opId]||{})[q]||{}).st||'dem';
@@ -839,10 +846,13 @@ const A={
  cov(){go('cov')},
  lot(el){U.lot=U.lot===el.dataset.l?null:el.dataset.l;render()},
  chk(el){const k=ckey(U.op,U.cbat,el.dataset.s);S.checks[k]=S.checks[k]===el.dataset.k?undefined:el.dataset.k;if(!S.checks[k])delete S.checks[k];save();render()},
- export(){if(U.exp)URL.revokeObjectURL(U.exp.url);U.exp=null;go('export')},
+ export(){if(U.exp)URL.revokeObjectURL(U.exp.url);U.exp=null;if(U.pdf)URL.revokeObjectURL(U.pdf.url);U.pdf=null;go('export')},
  expop(el){U.op=el.dataset.id;U.cbat=null;const z=orderedZones(U.op);U.zone=(op().lastZone&&zone(op().lastZone))?op().lastZone:(z[0]&&z[0].id);A.export()},
  fin(el){zone(el.dataset.z).fin=el.dataset.k==='suppr'?null:el.dataset.k;save();render()},
- async mkzip(el){el.disabled=true;el.textContent='Génération…';try{const b=await buildZip();if(U.exp)URL.revokeObjectURL(U.exp.url);
+ async mkpdf(el){el.disabled=true;el.textContent='Préparation…';try{const o=op();const b=await buildPdf(o,(d,t)=>{el.textContent='Photos '+d+' / '+t+'…'});if(U.pdf)URL.revokeObjectURL(U.pdf.url);
+  const name=(slug(opTitle(o).replace(/ · /g,'_'))||'pppt')+'_PPPT_'+new Date().toLocaleDateString('fr-CA')+'.pdf';U.pdf={blob:b,url:URL.createObjectURL(b),name,file:new File([b],name,{type:'application/pdf'})};render()}catch(e){console.error(e);toast('PDF impossible : '+e.message);render()}},
+ async sharepdf(){try{await navigator.share({files:[U.pdf.file],title:U.pdf.name})}catch(e){if(e.name!=='AbortError')toast('Partage impossible : '+e.message)}},
+ async mkzip(el){el.disabled=true;el.textContent='Génération…';try{let pdf=U.pdf&&U.pdf.blob;if(!pdf){el.textContent='Rapport PDF…';pdf=await buildPdf(op(),(d,t)=>{el.textContent='Photos '+d+' / '+t+'…'})}el.textContent='Archive…';const b=await buildZip({pdf});if(U.exp)URL.revokeObjectURL(U.exp.url);
   const o=op();const name=(slug(opTitle(o).replace(/ · /g,'_'))||'pppt')+'_'+new Date().toLocaleDateString('fr-CA')+'.zip';
   U.exp={blob:b,url:URL.createObjectURL(b),name,file:new File([b],name,{type:'application/zip'})};render()}catch(e){toast('Export impossible : '+e.message);render()}},
  async share(){try{await navigator.share({files:[U.exp.file],title:U.exp.name})}catch(e){if(e.name!=='AbortError')toast('Partage impossible : '+e.message)}},
@@ -1073,8 +1083,172 @@ async function initSync(){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});
 }
 
+/* ============ RAPPORT PDF ============ */
+const FIRM={nom:'Tripode Architecture',sous:"Maîtrise d'œuvre",adr1:'23 Rue des Etats Généraux',adr2:'78000 Versailles',tel:'0768197857',mail:'paul@tripode.archi'};
+const BADGE={'Urgent':[234,59,59],'Court terme':[243,122,33],'Moyen terme':[247,190,24],'Long terme':[96,170,88]};
+const PT=s=>String(s??'').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/[→⇒]/g,'->').replace(/[‐‑]/g,'-').replace(/[  ]/g,' ').replace(/[^\x00-\xFF€œŒ’‘“”–—…•]/g,'');
+async function loadScript(src){if(document.querySelector('script[data-src="'+src+'"]'))return;await new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=res;s.onerror=()=>rej(new Error('module '+src+' introuvable (ouvre l\'appli une fois avec du réseau)'));document.head.appendChild(s)})}
+async function urlData(u){const r=await fetch(u);const b=await r.blob();return await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})}
+const PIMG={};
+async function pdfImg(id){if(PIMG[id]!==undefined)return PIMG[id];const b=(await dget('blobs',id))||(await fetchBlob(id));if(!b)return PIMG[id]=null;
+ try{const bm=await createImageBitmap(b);const k=Math.min(1,1100/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  return PIMG[id]={d:c.toDataURL('image/jpeg',0.78),w:c.width,h:c.height}}catch(e){return PIMG[id]=null}}
+async function buildPdf(o,onProg){
+ await loadScript('jspdf.min.js');await loadScript('jspdf.autotable.min.js');
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
+ const W=210,H=297,M=14,NAVY=[30,42,68],BOT=H-24;
+ const os=obsOf(o.id),BS=bats(o.id),zs=zonesOf(o.id);
+ const logo=await urlData('logo.png').catch(()=>null),icon=await urlData('logo-icon.png').catch(()=>null);
+ // photos
+ const allPh=os.flatMap(x=>(x.photos||[]).map((p,i)=>({x,p,num:obNum(x)+'.'+(i+1)})));
+ let done=0;for(const a of allPh){a.img=await pdfImg(a.p);done++;onProg&&onProg(done,allPh.length)}
+ const phOf=x=>allPh.filter(a=>a.x===x&&a.img);
+ const bn=id=>{const z=zone(id);return z&&z.bat?(batOf(o.id,z.bat)||{}).nom:'Commun'};
+ const lieu=x=>{const z=zone(x.zone);if(!z)return '';return [BS.length>1||!z.bat?bn(x.zone):null,z.cage?'Cage '+z.cage:null,zLab(z)+(x.niv?' ('+x.niv+')':'')].filter(Boolean).join(' – ')};
+ const whereG=g=>{const bs=[...new Set(g.map(x=>bn(x.zone)))];const ls=[...new Set(g.map(x=>{const z=zone(x.zone);return z?((z.cage?'Cage '+z.cage+' – ':'')+zLab(z)+(x.niv?' ('+x.niv+')':'')):''}))];
+  const b=BS.length>1?(bs.length===BS.length&&!bs.includes('Commun')?'Tous bâtiments':bs.join(', '))+' – ':'';return b+ls.slice(0,4).join(' ; ')+(ls.length>4?' …':'')};
+ const descOf=x=>{const s=SJ[x.sujet];return [...(x.cons||[]).filter(c=>!isDz(c)),...(x.descAutre?[x.descAutre]:[]),...(s?s.f.filter(f=>x.val[f.k]).map(f=>f.l+' : '+x.val[f.k]+' '+f.u):[])].join(', ')};
+ const dzOf=x=>[...(x.cons||[]).filter(isDz).map(cl),...(x.dzAutre?[x.dzAutre]:[])];
+ const toc=[];let y=0;
+ const newPage=()=>{doc.addPage();y=20};
+ const need=h=>{if(y+h>BOT)newPage()};
+ const txt=(t,x,yy,o2)=>doc.text(Array.isArray(t)?t.map(PT):PT(t),x,yy,o2);
+ const font=(st,sz,col)=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(...(col||[30,30,30]))};
+ const split=(t,w)=>doc.splitTextToSize(PT(t),w);
+ const h1=t=>{need(22);toc.push([t,doc.getNumberOfPages()]);doc.setFillColor(...NAVY);doc.triangle(M-3,y-4,M-3,y,M,y-2,'F');font('bold',15,NAVY);txt(t,M+2,y);y+=10};
+ const h2=t=>{need(14);font('bold',10.5,[25,25,25]);txt(t,M,y);y+=6.5};
+ const para=(t,sz=9)=>{font('normal',sz);for(const l of split(t,W-2*M)){need(5);txt(l,M,y);y+=sz*0.42}y+=2.5};
+ function box(title,rows,kind,lw){
+  if(!rows.length)return;
+  const pink=kind==='pink',bc=pink?[214,64,69]:NAVY,bg=pink?[251,235,235]:null,x=M,w=W-2*M;
+  const labW=rows.some(r=>r.label)?(lw||44):0,badW=rows.some(r=>r.badge)?31:0;
+  const rowH=r=>{font('normal',8.5);let n=split(r.text,w-6-labW-badW).length;if(r.label){font('bold',8);n=Math.max(n,split(r.label,labW-4).length)}return Math.max(7.5,n*3.7+3.6)};
+  let seg;const tH=9;
+  const title_=t=>{if(bg){doc.setFillColor(...bg);doc.rect(x,y,w,tH,'F')}font('bold',10,[20,20,20]);txt(t,x+3,y+6);y+=tH};
+  const close=()=>{doc.setDrawColor(...bc);doc.setLineWidth(0.45);doc.roundedRect(x,seg,w,y-seg,1.5,1.5,'S')};
+  need(tH+rowH(rows[0])+1);seg=y;title_(title);
+  for(const r of rows){const h=rowH(r);
+   if(y+h>BOT){close();newPage();seg=y;title_(title+' (suite)')}
+   if(bg){doc.setFillColor(...bg);doc.rect(x,y,w,h,'F')}doc.setDrawColor(222,222,222);doc.setLineWidth(0.2);doc.line(x,y,x+w,y);
+   let tx=x+3;
+   if(r.badge){const c=BADGE[r.badge]||[130,130,130];doc.setFillColor(...c);const bh=Math.min(6.5,h-2);const by=y+(h-bh)/2;
+    doc.lines([[badW-7,0],[-1.8,bh],[-(badW-7),0],[1.8,-bh]],x+3,by,[1,1],'F',true);font('bold',7.5,[255,255,255]);txt(r.badge,x+3+(badW-7)/2,by+bh/2+1.1,{align:'center'});tx=x+badW}
+   if(r.label){font('bold',8,[30,30,30]);txt(split(r.label,labW-4),tx,y+4.8);tx+=labW}
+   font('normal',8.5,[35,35,35]);txt(split(r.text,x+w-3-tx),tx,y+4.8);y+=h}
+  close();y+=5;
+ }
+ function grid(items,cols,cellH,capLines){
+  if(!items.length)return;const gap=4,cw=(W-2*M-gap*(cols-1))/cols;
+  for(let i=0;i<items.length;i+=cols){
+   const row=items.slice(i,i+cols);
+   const capH=capLines?Math.max(...row.map(a=>{font('bold',7.5);const l1=split(a.c1||'',cw).length;font('normal',7.5);return (l1+split(a.c2||'',cw).length)*3.3+2})):0;
+   need(cellH+capH+3);
+   row.forEach((a,j)=>{const x=M+j*(cw+gap);doc.setFillColor(242,242,242);doc.roundedRect(x,y,cw,cellH,1.2,1.2,'F');
+    const im=a.img;const k=Math.min(cw/im.w,cellH/im.h);const iw=im.w*k,ih=im.h*k;doc.addImage(im.d,'JPEG',x+(cw-iw)/2,y+(cellH-ih)/2,iw,ih,'p'+a.p,'FAST');
+    if(a.num){font('bold',6.5,[30,30,30]);const tw=doc.getTextWidth(a.num)+3;doc.setFillColor(255,255,255);doc.roundedRect(x+1.5,y+1.5,tw,4.2,0.8,0.8,'F');txt(a.num,x+3,y+4.6)}
+    if(capLines){let yy=y+cellH+3.6;font('bold',7.5,[30,30,30]);for(const l of split(a.c1||'',cw)){txt(l,x,yy);yy+=3.3}font('normal',7.5,[70,70,70]);for(const l of split(a.c2||'',cw)){txt(l,x,yy);yy+=3.3}}});
+   y+=cellH+capH+3;
+  }
+  y+=2;
+ }
+ // ---------- page de garde ----------
+ const cover=allPh.find(a=>{const z=zone(a.x.zone);return z&&(z.t==='fac'||z.t==='acc')})||allPh[0];
+ if(cover&&cover.img){const im=cover.img;const k=Math.max(W/im.w,88/im.h);const iw=im.w*k,ih=im.h*k;doc.addImage(im.d,'JPEG',(W-iw)/2,58+(88-ih)/2,iw,ih,'p'+cover.p,'FAST');
+  doc.setFillColor(255,255,255);doc.rect(0,0,W,58,'F');doc.rect(0,146,W,H-146,'F')}else{doc.setFillColor(225,228,234);doc.rect(0,58,W,88,'F')}
+ font('bold',8.5,[30,30,30]);txt(new Date().toLocaleDateString('fr-FR'),W-16,18,{align:'right'});font('normal',8.5,[80,80,80]);txt('Indice n°1',W-16,22.5,{align:'right'});
+ font('bold',19,[45,45,50]);txt('PLAN PLURIANNUEL DE TRAVAUX',M,38);
+ doc.setFillColor(...NAVY);doc.lines([[118,0],[-10,42],[-108,0]],0,84,[1,1],'F',true);
+ font('bold',11.5,[255,255,255]);txt(split(opTitle(o).toUpperCase().replace(/ · /g,' - '),100),16,97);
+ font('normal',8.5,[230,230,235]);txt(split([o.adr,o.syndic].filter(Boolean).join('\n'),95),16,106);
+ if(logo)doc.addImage(logo,'PNG',W/2-42,152,84,23,'logo','FAST');
+ font('bold',8.5,[30,30,30]);txt(FIRM.nom,W/2,184,{align:'center'});font('normal',7.5,[90,90,90]);txt(FIRM.sous,W/2,188,{align:'center'});
+ txt([FIRM.adr1,FIRM.adr2,FIRM.tel],W/2,194,{align:'center'});doc.setDrawColor(200,200,200);doc.setLineWidth(0.3);doc.line(M,206,W-M,206);
+ // ---------- sommaire ----------
+ newPage();const tocPage=doc.getNumberOfPages();
+ // ---------- 1. introduction ----------
+ newPage();
+ h1('1. INTRODUCTION');
+ para("Le Plan Pluriannuel de Travaux (PPPT) est un outil stratégique et obligatoire pour les copropriétés depuis la loi Climat et Résilience de 2021, visant à anticiper et planifier les travaux nécessaires à la conservation et à l'amélioration du bâtiment sur une période d'au moins dix ans.");
+ para("Ce rapport présente le projet de Plan Pluriannuel de Travaux de la copropriété : l'état des lieux technique réalisé lors de la visite, les désordres constatés et les travaux préconisés, avec leur échéance et une estimation budgétaire.");
+ para("Le plan synthétise les interventions à prévoir au cours des dix prochaines années, en précisant le calendrier prévisionnel d'exécution selon les priorités et les estimations budgétaires associées.");
+ // ---------- 2. synthèse ----------
+ const TR=os.filter(x=>x.sujet&&(x.trav||[]).length).flatMap(x=>x.trav.map(t=>({x,t})));
+ y+=4;h1('2. SYNTHÈSE GÉNÉRALE');h2('2.1. PLANIFICATION DES TRAVAUX');
+ if(TR.length){
+  const G={};for(const {x,t} of TR){const k=SJ[x.sujet].lot+'|'+t.l+'|'+(t.ech||'');(G[k]=G[k]||{lot:LOTN[SJ[x.sujet].lot],l:t.l,ech:t.ech,c:0,bs:new Set()});G[k].c+=parseInt(String(t.cout).replace(/\s/g,''))||0;G[k].bs.add(bn(x.zone))}
+  const rows=Object.values(G).sort((a,b)=>LOTS.findIndex(l=>l.n===a.lot)-LOTS.findIndex(l=>l.n===b.lot)||PRIO.indexOf(a.ech)-PRIO.indexOf(b.ech));
+  const eur=v=>v?v.toLocaleString('fr-FR').replace(/[  ]/g,' ')+' €':'';
+  const tot=PRIO.map(p=>rows.filter(r=>r.ech===p).reduce((a,r)=>a+r.c,0));
+  const head=['Élément','Travaux',...(BS.length>1?['Bât.']:[]),'Année 1','Année 3','Année 6','Année 10'].map(PT);
+  const body=rows.map(r=>[r.lot,r.l,...(BS.length>1?[BS.length>1&&r.bs.size===BS.length?'Tous':[...r.bs].join(', ')]:[]),...PRIO.map(p=>r.ech===p?(r.c?eur(r.c):'à chiffrer'):'')].map(PT));
+  const o1=BS.length>1?1:0;
+  doc.autoTable({startY:y,head:[head],body,foot:[[{content:PT('Montant total estimé HT : '+eur(tot.reduce((a,b)=>a+b,0))),colSpan:2+o1},...tot.map(v=>PT(eur(v)))]],theme:'grid',
+   styles:{font:'helvetica',fontSize:8,cellPadding:2,textColor:[25,25,25],lineColor:[205,205,205],lineWidth:0.2,valign:'middle'},
+   headStyles:{fillColor:[255,255,255],textColor:[25,25,25],fontStyle:'bold',halign:'center'},footStyles:{fillColor:[240,242,246],textColor:[25,25,25],fontStyle:'bold',halign:'right'},
+   columnStyles:Object.assign({0:{fontStyle:'bold',cellWidth:30}},BS.length>1?{2:{cellWidth:16,fontSize:7}}:{},...[0,1,2,3].map(i=>({[2+o1+i]:{halign:'right',cellWidth:21}}))),
+   margin:{left:M,right:M,top:20,bottom:26}});
+  y=doc.lastAutoTable.finalY+5;
+  para("Nota : les montants indiqués sont des estimatifs hors taxes. Ils n'intègrent pas les frais annexes (honoraires architecte et syndic, CSPS, assurance dommage ouvrage, diagnostics amiante et plomb, taxes, études techniques…). Certains travaux peuvent être soumis à autorisation d'urbanisme.",8);
+ }else para('Aucune préconisation de travaux saisie.');
+ // ---------- 3. descriptif ----------
+ y+=2;h1('3. DESCRIPTIF DES BÂTIMENTS');
+ box('Copropriété',[['Adresse',o.adr],['Syndic',o.syndic],['Année de construction',o.annee],['Nombre de logements',o.logements],['Surface de la parcelle',o.parcelle?o.parcelle+' m²':''],['Bâtiments',BS.length+' : '+BS.map(b=>b.nom).join(', ')]].filter(r=>r[1]).map(([label,text])=>({label,text:String(text)})),'dark');
+ box('Bâtiments',BS.map(b=>{const zb=zs.filter(z=>z.bat===b.id);const c=b.cfg||{};const cg=[...new Set(zb.filter(z=>LSEC[z.t]==='pc').map(z=>z.cage))];
+  return {label:b.nom,text:[cg.length?'Cages '+cg.join(', '):null,(c.niv!=null?'R+'+c.niv:'')+(zb.some(z=>z.t==='comb')?' + combles':''),zb.some(z=>z.t==='ssd')?'sous-sol ('+zb.filter(z=>LSEC[z.t]==='ss'&&z.t!=='ssd').map(z=>z.n.toLowerCase()).join(', ')+')':'sans sous-sol',zb.some(z=>z.t==='asc')?'ascenseur':null,zb.some(z=>z.t==='vo')?'vide-ordures':null,zb.filter(z=>z.t==='fac').length?zb.filter(z=>z.t==='fac').length+' façades':null].filter(Boolean).join(' · ')}}),'dark');
+ // ---------- chapitres ----------
+ const covB=BS.map(b=>({b,c:coverage(o.id,b.id)}));
+ const lotsUsed=LOTS.filter(l=>covB.some(({c})=>c.some(q=>q.l.id===l.id))||os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id));
+ let n=4;
+ for(const l of lotsUsed){
+  newPage();h1(n+'. '+l.n.toUpperCase());n++;
+  const lo=os.filter(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id);
+  const car=[];
+  for(const s of SUJ.filter(s=>s.lot===l.id)){
+   const ls=lo.filter(x=>x.sujet===s.id&&descOf(x));
+   const G={};for(const x of ls){const k=descOf(x)+'|'+x.port;(G[k]=G[k]||[]).push(x)}
+   for(const g of Object.values(G))car.push({label:s.l,text:descOf(g[0])+(g[0].port==='priv'?' (privatif)':'')+'\n'+whereG(g)});
+   if(!lo.some(x=>x.sujet===s.id)){const pts=covB.map(({b,c})=>{const q=c.find(q=>q.l.id===l.id);const p=q&&q.pts.find(p=>p.s.id===s.id);return p&&p.st!=='ok'?[b.nom,p.st?STAT[p.st][0]:'Non observé']:null}).filter(Boolean);
+    if(pts.length){const byS={};for(const [b,st] of pts)(byS[st]=byS[st]||[]).push(b);car.push({label:s.l,text:Object.entries(byS).map(([st,bs])=>st+(BS.length>1?' ('+(bs.length===BS.length?'tous bâtiments':bs.join(', '))+')':'')).join(' ; ')})}}
+  }
+  box('Caractéristiques',car,'dark');
+  const dz=[];{const G={};for(const x of lo){const d=dzOf(x);if(!d.length)continue;const k=x.sujet+'|'+d.join('|');(G[k]=G[k]||[]).push(x)}
+   for(const g of Object.values(G))dz.push({text:SJ[g[0].sujet].l+' : '+dzOf(g[0]).join(', ')+' — '+whereG(g)+(g.some(x=>x.note)?'. '+[...new Set(g.map(x=>x.note).filter(Boolean))].join(' ; '):'')})}
+  box('Entretien général et désordres',dz,'pink');
+  const pr=[];{const G={};for(const x of lo)for(const t of x.trav||[]){const k=t.l+'|'+(t.ech||'');(G[k]=G[k]||{t,xs:[],c:0});G[k].xs.push(x);G[k].c+=parseInt(String(t.cout).replace(/\s/g,''))||0}
+   for(const g of Object.values(G).sort((a,b)=>PRIO.indexOf(a.t.ech)-PRIO.indexOf(b.t.ech)))pr.push({badge:g.t.ech||'À planifier',text:g.t.l+(g.c?' — '+g.c.toLocaleString('fr-FR').replace(/[  ]/g,' ')+' € HT':'')+(BS.length>1||g.xs.length>1?'\n'+whereG(g.xs):'')})}
+  box('Priorités recommandations de travaux',pr,'pink');
+  const items=lo.slice().sort((a,b)=>(dzOf(b).length?1:0)-(dzOf(a).length?1:0)).flatMap(x=>phOf(x).map(a=>({...a,c1:dzOf(x).length?'Entretien général et désordres /':SJ[x.sujet].l+' /',c2:(dzOf(x).length?dzOf(x).join(', '):descOf(x))+' – '+lieu(x)})));
+  if(items.length){y+=1;grid(items,3,46,true)}
+ }
+ // ---------- syndic, lieux, à classer ----------
+ const synRows=synList(o.id).map(q=>{const a=(S.syn[o.id]||{})[q.id]||{};return {label:q.l,text:SYNST[a.st||'dem'][0]+(a.txt?' — '+a.txt:'')}});
+ newPage();h1(n+'. INFORMATIONS ET DOCUMENTS (SYNDIC)');n++;box('Questions au syndic',synRows,'dark',92);
+ const zf=orderedZones(o.id).filter(z=>z.fin&&!os.some(x=>x.zone===z.id));
+ if(zf.length)box('Lieux non visités / sans objet',zf.map(z=>({label:zPath(z),text:z.fin==='nv'?'Non visité':'Sans objet'})),'dark',90);
+ const td=os.filter(x=>!x.sujet);if(td.length){need(70);h2('Observations non classées');grid(td.flatMap(x=>phOf(x).map(a=>({...a,c1:'À classer /',c2:(x.note||x.aiDesc||'')+' – '+lieu(x)}))),3,46,true)}
+ // ---------- annexe photos ----------
+ const ann=allPh.filter(a=>a.img);
+ if(ann.length){newPage();toc.push(['TOUTES LES PHOTOS',doc.getNumberOfPages()]);font('bold',10,[25,25,25]);txt('TOUTES LES PHOTOS',M,y);doc.setDrawColor(200,200,200);doc.line(M,y+2.5,W-M,y+2.5);y+=6;grid(ann,2,78,false)}
+ // ---------- sommaire ----------
+ doc.setPage(tocPage);y=20;font('bold',15,NAVY);txt('SOMMAIRE',M,y);y+=12;
+ for(const [t,p] of toc){font(/^\d/.test(t)?'normal':'bold',10.5,[35,35,35]);txt(t,M+2,y);txt(String(p),W-M,y,{align:'right'});doc.setDrawColor(225,225,225);doc.setLineWidth(0.2);doc.line(M,y+2.5,W-M,y+2.5);y+=9}
+ // ---------- en-têtes et pieds de page ----------
+ const N=doc.getNumberOfPages();
+ for(let i=1;i<=N;i++){doc.setPage(i);
+  if(i>1){const t1=PT(opTitle(o).replace(/ · /g,' - ')),t2=PT(o.adr?'  –  '+o.adr:'');font('bold',7.5,[40,40,40]);const w1=doc.getTextWidth(t1);font('normal',7.5);const w2=doc.getTextWidth(t2);const x0=(W-w1-w2)/2;
+   font('bold',7.5,[40,40,40]);doc.text(t1,x0,9);font('normal',7.5,[120,120,120]);doc.text(t2,x0+w1,9);
+   doc.setDrawColor(215,215,215);doc.setLineWidth(0.25);doc.line(M,H-21,W-M,H-21);
+   if(icon)doc.addImage(icon,'PNG',M+3,H-18.5,6.5,7.5,'icon','FAST');
+   font('bold',8,[40,40,40]);txt(FIRM.nom,M+16,H-15);font('normal',7.5,[110,110,110]);txt(FIRM.adr1+', '+FIRM.adr2.replace(/^(\d+) /,'$1, ')+' · '+FIRM.tel+' · '+FIRM.mail,M+16,H-11)}
+  else{doc.setDrawColor(215,215,215);doc.setLineWidth(0.25);doc.line(M-4,H-21,W-M+4,H-21)}
+  doc.setFillColor(...NAVY);doc.rect(W-M-16,H-17,8,5.5,'F');doc.setFillColor(95,105,125);doc.rect(W-M-8,H-17,8,5.5,'F');
+  font('bold',7,[255,255,255]);doc.text(String(i),W-M-12,H-13.2,{align:'center'});doc.text(String(N),W-M-4,H-13.2,{align:'center'});
+ }
+ return doc.output('blob');
+}
+
 /* ============ EXPORT ZIP ============ */
-async function buildZip(){
+async function buildZip(opts){
  const o=op();const zip=new JSZip();const os=obsOf(o.id);const zs=zonesOf(o.id);
  const pfx=zip.folder('photos');const files={};
  for(const x of os){const s=SJ[x.sujet];const base=String(obNum(x)).padStart(3,'0')+'_'+(s?slug(LOTN[s.lot])+'_'+slug(s.l):'a-classer');
@@ -1141,6 +1315,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
  h+=`<h2>Informations syndic / documents</h2><table><tr><th>Question</th><th>Statut</th><th>Réponse</th></tr>${synRows.map(r=>`<tr><td>${esc(r.question)}</td><td>${esc(r.statut)}</td><td>${esc(r.reponse)}</td></tr>`).join('')}</table>`;
  h+='</body></html>';
  zip.file('rapport.html',h);
+ if(opts&&opts.pdf)zip.file('rapport.pdf',opts.pdf);
  return zip.generateAsync({type:'blob',compression:'STORE'});
 }
 

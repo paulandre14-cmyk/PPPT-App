@@ -1,6 +1,6 @@
 // Service worker : met l'appli en cache pour un usage hors ligne.
-const CACHE = 'pppt-v9';
-const FILES = ['./', './index.html', './jszip.min.js', './supabase.min.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'pppt-v10';
+const FILES = ['./', './index.html', './jszip.min.js', './supabase.min.js', './jspdf.min.js', './jspdf.autotable.min.js', './logo.png', './logo-icon.png', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
