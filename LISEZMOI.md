@@ -40,9 +40,24 @@ Ce que fait l'IA (seulement avec du réseau) :
 
 La clé reste dans le téléphone : elle n'est jamais exportée et n'est pas sur GitHub. Tu peux la révoquer à tout moment depuis la console du fournisseur.
 
+## Synchronisation (Supabase)
+
+Bouton « Synchro » en haut de l'accueil › saisis ton adresse › ouvre le lien reçu par mail **sur le même appareil, dans Chrome**. Ensuite :
+- tout est envoyé automatiquement au serveur du cabinet (projet Supabase `pppt`, Paris) dès qu'il y a du réseau ;
+- sur un nouvel appareil ou sur le PC, connecte-toi avec la même adresse et tout est restauré ;
+- l'indicateur affiche « Synchronisé », « n en attente » ou « Hors ligne ».
+
+Réglage à faire une fois dans le tableau de bord Supabase, sinon le lien de connexion ne mène pas à l'appli : **Authentication › URL Configuration** :
+- Site URL : `https://paulandre14-cmyk.github.io/PPPT-App/`
+- Redirect URLs : ajouter `https://paulandre14-cmyk.github.io/PPPT-App/**`
+
+Accès : seules les adresses présentes dans la table `membres` voient les données. Pour ajouter un collègue, ajoute son adresse dans cette table. Il faudra aussi un service d'envoi de mails (SMTP), car le service intégré de Supabase n'envoie qu'aux membres de l'organisation.
+
+Offre gratuite : 1 Go de photos ; le projet se met en pause après 7 jours sans activité. Pour le relancer : tableau de bord Supabase › Restore.
+
 ## À savoir (prototype)
 
-- Pas de synchronisation ni de sauvegarde automatique : **exporte en fin de visite**.
+- Sans connexion à la synchro, rien n'est sauvegardé hors du téléphone : connecte-toi ou exporte en fin de visite.
 - Ne pas vider les données de Chrome pour ce site : cela efface les relevés.
 - Pour mettre à jour l'appli, remplace `index.html` sur GitHub. Si besoin, augmente aussi `pppt-v1` dans `sw.js`.
 - Le référentiel (lots, sujets, constats, mesures) se trouve en tête du script de `index.html`, dans le tableau `SUJ`, et se modifie facilement.

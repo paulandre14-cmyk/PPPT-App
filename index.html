@@ -86,6 +86,7 @@ audio{width:100%}
 <div id="app"></div>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <script src="jszip.min.js"></script>
+<script src="supabase.min.js"></script>
 <script>
 {
 /* ============ RÉFÉRENTIEL ============ */
@@ -215,7 +216,7 @@ const AIM={gemini:'gemini-3.5-flash',claude:'claude-haiku-5-5'};
 const AIBUSY=new Set();
 let U={view:'home',op:null,zone:null,ob:null,sheet:null,lot:null,showAll:false,rec:null,exp:null};
 let saveT;
-const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>dput('kv','state',S).catch(e=>toast('Erreur de sauvegarde : '+e.message)),150)};
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>dput('kv','state',S).catch(e=>toast('Erreur de sauvegarde : '+e.message)),150);if(typeof syncSoon==='function')syncSoon()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -255,7 +256,7 @@ function cleanEmpty(){const o=ob();if(o&&!o.sujet&&!(o.photos||[]).length&&!o.no
 
 /* ============ PHOTOS ============ */
 const urls={};
-async function purl(id){if(urls[id])return urls[id];const b=await dget('blobs',id);if(!b)return '';return urls[id]=URL.createObjectURL(b)}
+async function purl(id){if(urls[id])return urls[id];let b=await dget('blobs',id);if(!b)b=await fetchBlob(id);if(!b)return '';return urls[id]=URL.createObjectURL(b)}
 function hydrate(){document.querySelectorAll('img[data-p]').forEach(async i=>{const u=await purl(i.dataset.p);if(u)i.src=u})}
 async function shrink(file){
  try{
@@ -291,7 +292,7 @@ const IC={
 
 function vHome(){
  const f=U.newop;
- return `<div class="top"><div class="row"><div class="ttl sp">PPPT Terrain</div><button class="btn ghost" style="flex:0 0 auto" data-act="cfg">IA : ${CFG.prov==='none'?'off':CFG.prov==='gemini'?'Gemini':'Claude'}</button></div><div class="small" id="stor">Données stockées sur ce téléphone</div></div>
+ return `<div class="top"><div class="row"><div class="ttl sp">PPPT Terrain</div><button class="btn ghost" style="flex:0 0 auto" data-act="cfg">IA : ${CFG.prov==='none'?'off':CFG.prov==='gemini'?'Gemini':'Claude'}</button></div><div class="row"><div class="small sp" id="stor">Données stockées sur ce téléphone</div><button class="btn ghost" style="flex:0 0 auto;min-height:36px;font-size:13px" data-act="compte">${syncLabel()}</button></div></div>
  <div class="main">
   ${f?`<form class="box" data-form="newop">
    <div class="h">Nouvelle opération</div>
@@ -318,7 +319,7 @@ function vVisite(){
  const cov=coverage(o.id);const ok=cov.filter(x=>x.done===x.tot).length;
  const sug=SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t)));
  return `<div class="top">
-  <div class="row"><button class="back" data-act="home">${IC.back}Opérations</button><div class="sp"></div><button class="btn ghost" style="flex:0 0 auto" data-act="cov">Couverture</button></div>
+  <div class="row"><button class="back" data-act="home">${IC.back}Opérations</button><div class="sp"></div><button class="back" style="font-size:13px;color:#A1A1AA" data-act="compte">${syncLabel()}</button><button class="btn ghost" style="flex:0 0 auto" data-act="cov">Couverture</button></div>
   <div class="row"><div class="small sp">${esc([o.num,o.nom,o.bat].filter(Boolean).join(' · '))}</div><button class="btn ghost" style="flex:0 0 auto;min-height:36px;font-size:13px" data-act="info">Fiche op. / syndic${synTodo(o.id)?' ('+synTodo(o.id)+')':''}</button></div>
   <button class="zonebtn" data-act="zones"><span style="display:flex;flex-direction:column;gap:2px"><span class="small">Zone active</span><span style="font-size:19px;font-weight:700">${z?esc(z.n):'Choisir une zone'}</span>${z?`<span class="small">${ZT[z.t]}</span>`:''}</span>${IC.chev}</button>
  </div>
@@ -469,6 +470,27 @@ function vInfo(){
   <button class="btn danger" data-act="delop" style="flex:0 0 auto;width:100%">Supprimer l'opération</button>
  </div>`;
 }
+function vCompte(){
+ const ss=SY.session;
+ return `<div class="top"><div class="row"><button class="back" data-act="home">${IC.back}Opérations</button></div><div class="ttl">Compte et synchronisation</div>
+  <div class="small">Sauvegarde automatique sur le serveur du cabinet (Supabase, Paris) dès qu'il y a du réseau.</div></div>
+ <div class="main">
+  ${!window.supabase?'<div class="empty">Module de synchronisation non chargé. Ouvre l\'appli une fois avec du réseau.</div>':
+  ss?`<div class="box"><div class="mut">Connecté en tant que</div><div class="h">${esc(ss.user.email)}</div>
+    <div class="row"><span class="tag ${SY.st==='err'?'t-bad':SY.st==='ok'?'t-ok':'t-warn'}">${esc(syncLabel())}</span></div>
+    ${SY.msg?`<div class="mut" style="${SY.st==='err'?'color:var(--bad)':''}">${esc(SY.msg)}</div>`:''}
+    ${SY.last?`<div class="mut">Dernière synchro : ${new Date(SY.lastLocal||Date.now()).toLocaleString('fr-FR')}</div>`:''}
+    <button class="btn dark" data-act="syncnow" ${SY.busy?'disabled':''}>${SY.busy?'Synchronisation…':'Synchroniser maintenant'}</button>
+    <button class="btn" data-act="logout">Se déconnecter</button></div>
+    <div class="mut">Sur un nouveau téléphone ou sur le PC : connecte-toi avec la même adresse, tout est restauré. Les photos se téléchargent à l'affichage.</div>`
+  :`<form class="box" data-form="login"><div class="h">Connexion</div>
+    <div class="mut">Saisis ton adresse : tu reçois un lien par mail. Ouvre-le <b>sur cet appareil</b>, dans Chrome.</div>
+    <input class="in" name="email" type="email" inputmode="email" autocomplete="email" placeholder="adresse@mail.fr" required value="${esc(SY.email||'')}">
+    <button class="btn dark">Recevoir le lien de connexion</button>
+    ${SY.msg?`<div class="mut">${esc(SY.msg)}</div>`:''}</form>
+    <div class="mut">Sans connexion, l'appli fonctionne normalement mais rien n'est sauvegardé hors du téléphone.</div>`}
+ </div>`;
+}
 function vCfg(){
  const c=CFG;
  return `<div class="top"><div class="row"><button class="back" data-act="home">${IC.back}Opérations</button></div><div class="ttl">Réglages IA</div><div class="small">Stockés sur ce téléphone uniquement, jamais exportés.</div></div>
@@ -509,7 +531,7 @@ function vSheet(){
 }
 
 function render(){
- const v={info:vInfo,cfg:vCfg,home:vHome,visite:vVisite,fiche:vFiche,todo:vTodo,cov:vCov,export:vExport}[U.view]||vHome;
+ const v={compte:vCompte,info:vInfo,cfg:vCfg,home:vHome,visite:vVisite,fiche:vFiche,todo:vTodo,cov:vCov,export:vExport}[U.view]||vHome;
  app.innerHTML=v()+vSheet();
  hydrate();
  document.querySelectorAll('audio[data-a]').forEach(async a=>{a.src=await purl(a.dataset.a)});
@@ -539,6 +561,9 @@ const A={
  quick(el){const z=zone(U.zone);const s=SJ[el.dataset.s];const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[],sujet:s.id,cons:[],val:{},prio:null,port:z.t==='log'?'priv':'comm',note:'',audio:null};S.obs.push(o);save();go('fiche',{ob:o.id,showAll:false})},
  openob(el){U.ret=el.dataset.ret||null;const x=S.obs.find(o=>o.id===el.dataset.id);U.zone=x.zone;go('fiche',{ob:x.id,showAll:false})},
  info(){go('info')},
+ compte(){go('compte')},
+ syncnow(){syncNow(true)},
+ async logout(){await sb.auth.signOut();SY.session=null;SY.msg='';render()},
  synst(el){const o=U.op;S.syn[o]=S.syn[o]||{};const a=S.syn[o][el.dataset.q]=S.syn[o][el.dataset.q]||{};a.st=el.dataset.k;save();render()},
  async syncopy(){const o=op();const l=SYN.filter(q=>['dem','env'].includes(synSt(o.id,q.id))).map(q=>'- '+q.l).join('\n');
   const t=`${[o.num,o.nom,o.bat].filter(Boolean).join(' · ')} – documents et informations à transmettre :\n${l}`;
@@ -594,6 +619,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=new FormData(e.target);
+ if(e.target.dataset.form==='login'){const em=String(f.get('email')||'').trim();SY.email=em;SY.msg='Envoi…';render();
+  sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{SY.msg=error?('Erreur : '+error.message):'Lien envoyé à '+em+'. Ouvre le mail sur cet appareil.';render()});return}
  if(e.target.dataset.form==='newop'){const d=Object.fromEntries(f);if(!d.nom.trim())return;U.newop=null;const o=newOp(d);
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   U.op=o.id;U.zone=zonesOf(o.id)[0].id;go('visite')}
@@ -697,14 +724,117 @@ async function runAI(id,force){
 function softRender(){const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&app.contains(a)){U.pending=true;return}render()}
 document.addEventListener('focusout',()=>{if(U.pending){U.pending=false;setTimeout(()=>{if(!U.pending)render()},250)}});
 
+/* ============ SYNCHRO SUPABASE ============ */
+const SB_URL='https://uthcyaoumtomcphqzdoa.supabase.co',SB_KEY='sb_publishable_4Xl9xeEHJzAkAniNfcVDrg_ENuLBwQR';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
+const SY={session:null,st:'off',msg:'',busy:false,pending:0,meta:{last:null,sh:{},blobs:{}}};
+function syncLabel(){if(!sb||!SY.session)return 'Synchro : off';if(SY.busy)return 'Synchro…';if(!navigator.onLine)return 'Hors ligne'+(SY.pending?' · '+SY.pending+' en attente':'');if(SY.st==='err')return 'Synchro : erreur';return SY.pending?SY.pending+' en attente':'Synchronisé'}
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length};
+function entities(){
+ const out=[];
+ for(const o of S.ops){const ck={};for(const k in S.checks)if(k.startsWith(o.id+'|'))ck[k]=S.checks[k];out.push({id:o.id,op_id:o.id,kind:'op',data:{...o,_checks:ck,_syn:S.syn[o.id]||{}}})}
+ for(const z of S.zones)out.push({id:z.id,op_id:z.op,kind:'zone',data:z});
+ for(const x of S.obs){const {aiErr,...d}=x;out.push({id:x.id,op_id:x.op,kind:'obs',data:d})}
+ return out;
+}
+function applyRow(r){
+ const d=r.data||{};
+ if(r.kind==='op'){
+  S.ops=S.ops.filter(o=>o.id!==r.id);for(const k of Object.keys(S.checks))if(k.startsWith(r.id+'|'))delete S.checks[k];delete S.syn[r.id];
+  if(!r.deleted){const {_checks,_syn,...o}=d;S.ops.push(o);Object.assign(S.checks,_checks||{});S.syn[r.id]=_syn||{};S.ops.sort((a,b)=>(b.created||0)-(a.created||0))}
+ }else if(r.kind==='zone'){
+  const i=S.zones.findIndex(z=>z.id===r.id);
+  if(r.deleted){if(i>=0)S.zones.splice(i,1)}else if(i>=0)S.zones[i]=d;else S.zones.push(d);
+ }else{
+  const i=S.obs.findIndex(x=>x.id===r.id);
+  if(r.deleted){if(i>=0)S.obs.splice(i,1)}else if(i>=0)S.obs[i]={...S.obs[i],...d};else{S.obs.push(d);S.obs.sort((a,b)=>a.t-b.t)}
+ }
+}
+async function fetchBlob(id){
+ if(!sb||!SY.session||!navigator.onLine)return null;
+ try{const {data,error}=await sb.storage.from('medias').download('m/'+id);if(error||!data)return null;await dput('blobs',id,data);SY.meta.blobs[id]=1;return data}catch(e){return null}
+}
+let syncT,syncing=false;
+function syncSoon(){if(!sb||!SY.session)return;countPending();clearTimeout(syncT);syncT=setTimeout(()=>syncNow(false),4000)}
+async function syncNow(manual){
+ if(!sb||!SY.session||syncing)return;
+ if(!navigator.onLine){countPending();softRender();return}
+ syncing=true;SY.busy=true;if(manual)render();
+ try{
+  const M=SY.meta;
+  // 1. envoi des modifications locales
+  const ents=entities();const ids=new Set(ents.map(e=>e.id));
+  const up=ents.filter(e=>!M.sh[e.id]||M.sh[e.id].h!==hsh(canon(e.data)));
+  const del=Object.entries(M.sh).filter(([id])=>!ids.has(id)).map(([id,v])=>({id,op_id:v.op,kind:v.k,data:{},deleted:true}));
+  const rows=[...up.map(e=>({id:e.id,op_id:e.op_id,kind:e.kind,data:e.data,deleted:false})),...del];
+  for(let i=0;i<rows.length;i+=200){
+   const part=rows.slice(i,i+200);const {error}=await sb.from('items').upsert(part);
+   if(error)throw new Error(error.message.includes('row-level security')?"Ce compte n'est pas autorisé sur le serveur du cabinet (adresse à ajouter dans la table membres).":error.message);
+   for(const r of part){if(r.deleted)delete M.sh[r.id];else M.sh[r.id]={h:hsh(canon(r.data)),op:r.op_id,k:r.kind}}
+  }
+  // 2. photos et notes vocales
+  const need=[];for(const x of S.obs){for(const p of x.photos||[])if(!M.blobs[p])need.push(p);if(x.audio&&!M.blobs[x.audio])need.push(x.audio)}
+  for(const id of need.slice(0,40)){
+   const b=await dget('blobs',id);if(!b)continue;
+   const {error}=await sb.storage.from('medias').upload('m/'+id,b,{upsert:true,contentType:b.type||'application/octet-stream'});
+   if(error&&!/exists|Duplicate/i.test(error.message))throw new Error('Photo : '+error.message);
+   M.blobs[id]=1;
+  }
+  // 3. réception des modifications des autres appareils
+  const since=M.last?new Date(new Date(M.last).getTime()-5*60000).toISOString():'1970-01-01T00:00:00Z';
+  let from=0,maxT=M.last,changed=false;
+  for(;;){
+   const {data,error}=await sb.from('items').select('id,op_id,kind,data,deleted,updated_at').gt('updated_at',since).order('updated_at').range(from,from+999);
+   if(error)throw new Error(error.message);
+   for(const r of data){
+    if(!maxT||r.updated_at>maxT)maxT=r.updated_at;
+    const loc=ents.find(e=>e.id===r.id);const known=M.sh[r.id];
+    const localDirty=loc&&(!known||known.h!==hsh(canon(loc.data)));
+    if(localDirty)continue;
+    const rh=r.deleted?null:hsh(canon(r.data));
+    if(known&&rh&&known.h===rh)continue;
+    applyRow(r);changed=true;
+    if(r.deleted)delete M.sh[r.id];else M.sh[r.id]={h:rh,op:r.op_id,k:r.kind};
+   }
+   if(data.length<1000)break;from+=1000;
+  }
+  M.last=maxT;SY.lastLocal=Date.now();
+  if(changed){await dput('kv','state',S);if(U.op&&!op()){U.op=null;U.view='home'}}
+  await dput('kv','sync',M);
+  SY.st='ok';SY.msg='';
+ }catch(e){SY.st='err';SY.msg=e.message}
+ finally{syncing=false;SY.busy=false;countPending();if(manual)render();else softRender();
+  if(SY.st==='ok'&&SY.pending)syncSoon()}
+}
+function countPending(){
+ const M=SY.meta;const ents=entities();const ids=new Set(ents.map(e=>e.id));
+ let n=ents.filter(e=>!M.sh[e.id]||M.sh[e.id].h!==hsh(canon(e.data))).length+Object.keys(M.sh).filter(id=>!ids.has(id)).length;
+ for(const x of S.obs){for(const p of x.photos||[])if(!M.blobs[p])n++;if(x.audio&&!M.blobs[x.audio])n++}
+ SY.pending=n;
+}
+async function initSync(){
+ if(!sb)return;
+ const m=await dget('kv','sync').catch(()=>null);if(m)SY.meta=Object.assign({last:null,sh:{},blobs:{}},m);
+ const {data}=await sb.auth.getSession();SY.session=data.session;
+ if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname);
+ sb.auth.onAuthStateChange((ev,session)=>{const was=!!SY.session;SY.session=session;if(session&&!was){SY.msg='';syncNow(true)}else softRender()});
+ countPending();render();
+ if(SY.session)syncNow(false);
+ window.addEventListener('online',()=>syncNow(false));
+ window.addEventListener('offline',()=>softRender());
+ setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},90000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(false)});
+}
+
 /* ============ EXPORT ZIP ============ */
 async function buildZip(){
  const o=op();const zip=new JSZip();const os=obsOf(o.id);const zs=zonesOf(o.id);
  const pfx=zip.folder('photos');const files={};
  for(const x of os){const s=SJ[x.sujet];const base=String(obNum(x)).padStart(3,'0')+'_'+(s?slug(LOTN[s.lot])+'_'+slug(s.l):'a-classer');
   files[x.id]=[];
-  for(let i=0;i<x.photos.length;i++){const b=await dget('blobs',x.photos[i]);if(!b)continue;const n=`${base}_${i+1}.jpg`;pfx.file(n,b);files[x.id].push('photos/'+n)}
-  if(x.audio){const b=await dget('blobs',x.audio);if(b){const n=`${base}_note.${(b.type||'').includes('mp4')?'m4a':'webm'}`;pfx.file(n,b);files[x.id].push('photos/'+n)}}
+  for(let i=0;i<x.photos.length;i++){const b=(await dget('blobs',x.photos[i]))||(await fetchBlob(x.photos[i]));if(!b)continue;const n=`${base}_${i+1}.jpg`;pfx.file(n,b);files[x.id].push('photos/'+n)}
+  if(x.audio){const b=(await dget('blobs',x.audio))||(await fetchBlob(x.audio));if(b){const n=`${base}_note.${(b.type||'').includes('mp4')?'m4a':'webm'}`;pfx.file(n,b);files[x.id].push('photos/'+n)}}
  }
  const zn=id=>zone(id)?.n||'';
  const row=x=>{const s=SJ[x.sujet];return {n:obNum(x),date:new Date(x.t).toLocaleString('fr-FR'),zone:zn(x.zone),typeZone:ZT[zone(x.zone)?.t]||'',lot:s?LOTN[s.lot]:'À classer',sujet:s?s.l:'',portee:x.port==='priv'?'Privatif':'Parties communes',
@@ -751,6 +881,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid 
  try{await idb();const st=await dget('kv','state');if(st)S=Object.assign({ops:[],zones:[],obs:[],checks:{},syn:{}},st);const cf=await dget('kv','cfg');if(cf)CFG=Object.assign(CFG,cf)}
  catch(e){app.innerHTML='<div class="main"><div class="empty">Stockage indisponible : '+esc(e.message)+'</div></div>';return}
  render();
+ initSync().catch(e=>{SY.st='err';SY.msg=e.message});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 window.addEventListener('beforeunload',()=>{if(db)dput('kv','state',S)});
