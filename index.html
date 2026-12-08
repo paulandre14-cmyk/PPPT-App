@@ -791,7 +791,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=new FormData(e.target);
  if(e.target.dataset.form==='login'){const em=String(f.get('email')||'').trim();SY.email=em;SY.msg='Envoi…';render();
-  sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{SY.msg=error?('Erreur : '+error.message):'Lien envoyé à '+em+'. Ouvre le mail sur cet appareil.';render()});return}
+  sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname.replace(/index\.html$/,'')}}).then(({error})=>{SY.msg=error?('Erreur : '+error.message):'Lien envoyé à '+em+'. Ouvre le mail sur cet appareil.';render()});return}
  if(e.target.dataset.form==='newop'){const d=Object.fromEntries(f);d.ssLoc=f.getAll('ssLoc');if(!String(d.nom||'').trim())return;U.newop=null;const o=newOp(d);
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   U.op=o.id;U.cbat=o.bats[0].id;U.zone=orderedZones(o.id)[0].id;go('visite')}
