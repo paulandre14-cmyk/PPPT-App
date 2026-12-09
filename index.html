@@ -474,7 +474,7 @@ let camMode='new';
 $('#cam').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  const b=await shrink(f);const pid=uid();await dput('blobs',pid,b);
- if(camMode==='add'&&ob()){ob().photos.push(pid)}
+ if((camMode==='add'||camMode==='dz')&&ob()){const x=ob();x.photos.push(pid);if(camMode==='dz'&&U.dzC){x.dzPh=x.dzPh||{};(x.dzPh[U.dzC]=x.dzPh[U.dzC]||[]).push(pid);x.cap=x.cap||{};if(!x.cap[pid])x.cap[pid]=U.dzC==='@autre'?(x.dzAutre||''):cl(U.dzC)}}
  else{
   const z=zone(U.zone);
   const o={id:uid(),op:U.op,zone:U.zone,t:Date.now(),photos:[pid],sujet:null,cons:[],val:{},prio:null,port:z&&z.t==='log'?'priv':'comm',note:'',audio:null,niv:z&&NIVT.includes(z.t)&&z.t!=='log'?(U.niv||null):null};
@@ -635,6 +635,9 @@ function vFiche(){
    ${s.c.some(isDz)?`<div class="pills">${s.c.filter(isDz).map(c=>`<button class="chip dz ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>`:''}
    <input class="in" data-fx="dzAutre" placeholder="Autre désordre (préciser)" value="${esc(x.dzAutre||'')}">
    ${!hasDz(x)?'<div class="mut">Aucun désordre : laisse vide.</div>':''}
+   ${[...(x.cons||[]).filter(isDz),...(x.dzAutre?['@autre']:[])].map(c=>{const ps=((x.dzPh||{})[c]||[]).filter(p=>x.photos.includes(p));const lab=c==='@autre'?x.dzAutre:cl(c);
+    return `<div class="pt"><div class="row"><span class="sp" style="font-weight:600;color:#9A3412">${esc(lab)}</span><button class="chip" style="flex:0 0 auto;display:flex;align-items:center;gap:6px" data-act="dzph" data-c="${esc(c)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo du désordre</button></div>
+     ${ps.length?`<div class="pills">${ps.map(p=>`<img data-p="${p}" alt="Photo du désordre" style="width:72px;height:72px;object-fit:cover;border-radius:8px;background:#D4D4D8">`).join('')}</div>`:''}</div>`}).join('')}
   </div>
   <div class="sec">Préconisations de travaux</div>
   <div class="box">
@@ -656,9 +659,9 @@ function vFiche(){
   <select id="mvz" class="in" data-mvz>${zs.map(q=>`<option value="${q.id}" ${q.id===x.zone?'selected':''}>${esc(zPath(q))}</option>`).join('')}</select>
  </div>
  <div class="bar">
-  <button class="btn danger" data-act="delob" aria-label="Supprimer l'observation">Suppr.</button>
-  <button class="btn" data-act="closefiche">${s?'Terminé':'Classer plus tard'}</button>
-  <button class="btn pri" data-act="next">Photo suivante</button>
+  <button class="btn danger" data-act="delob" aria-label="Supprimer l'observation" style="flex:1">Suppr.</button>
+  <button class="cam" data-act="addph" aria-label="Ajouter une photo à cet élément">${IC.cam}</button>
+  <button class="btn dark" data-act="closefiche" style="flex:1">${s?'Terminé':'Classer plus tard'}</button>
  </div>`;
 }
 
@@ -916,6 +919,7 @@ const A={
  dupl(el){const src=zone(el.dataset.z);const same=zonesOf(U.op).filter(q=>q.bat===src.bat&&q.t===src.t);
   if(same.length===1&&!/\d$/.test(src.n))src.n=src.n+' 1';
   const z={id:uid(),op:U.op,bat:src.bat,t:src.t,n:LT[src.t]+' '+(same.length+1),fin:null};S.zones.splice(S.zones.indexOf(same[same.length-1])+1,0,z);setZone(z.id);U.sheet=null;save();go('visite');toast(z.n+' créé : précise son emplacement')},
+ dzph(el){U.dzC=el.dataset.c;shoot('dz')},
  setpos(el){const z=zone(U.zone);z.pos=el.dataset.p;save();render()},
  renpos(el){const z=zone(U.sheet.z);z.pos=el.dataset.p;save();render()},
  tnav(el){U.tree={b:el.dataset.b||null,sec:el.dataset.s||null,grp:el.dataset.g||null};render();const sh=document.querySelector('.sheet');if(sh)sh.scrollTop=0},
@@ -985,7 +989,7 @@ const A={
  cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;x.cons=x.cons.includes(c)?x.cons.filter(q=>q!==c):[...x.cons,c];save();render()},
  prio(el){const x=ob();x.iaCheck=false;x.prio=x.prio===el.dataset.p?null:el.dataset.p;save();render()},
  port(el){ob().port=el.dataset.p;ob().iaCheck=false;save();render()},
- rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);if(x.cap)delete x.cap[p];ddel('blobs',p);save();render()},
+ rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);if(x.cap)delete x.cap[p];if(x.dzPh)for(const k in x.dzPh)x.dzPh[k]=x.dzPh[k].filter(q=>q!==p);ddel('blobs',p);save();render()},
  rmaudio(){const x=ob();ddel('blobs',x.audio);x.audio=null;save();render()},
  async rec(){
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const ch=[];
