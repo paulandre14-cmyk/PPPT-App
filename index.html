@@ -550,7 +550,7 @@ function vVisite(){
   <div class="row"><button class="btn ghost" data-act="prevz" aria-label="Lieu précédent" style="flex:0 0 64px">◀</button><button class="btn ghost" data-act="nextz">Lieu suivant ▶</button></div>
  </div>
  <div class="main">
-  ${z&&LOCT.includes(z.t)?`<div class="box" style="gap:8px;${z.pos?'':'border:1.5px solid var(--acc)'}"><div class="row"><span class="h sp">${z.pos?'Emplacement du local':'Où se trouve ce local ?'}</span>${z.pos?'<span class="mut">touche pour modifier</span>':''}</div><div class="seg">${Object.entries(POS).map(([k,v])=>`<button class="${z.pos===k?'on':''}" data-act="setpos" data-p="${k}">${v}</button>`).join('')}</div></div>`:''}
+  ${z&&LOCT.includes(z.t)?`<div class="box" style="gap:8px;${z.pos?'':'border:1.5px solid var(--acc)'}"><div class="row"><span class="h sp">${z.pos?'Emplacement du local':'Où se trouve ce local ?'}</span>${z.pos?'<span class="mut">touche pour modifier</span>':''}</div><button class="chip" style="align-self:flex-start" data-act="dupl" data-z="${z.id}">+ Ajouter un autre « ${esc(LT[z.t])} »</button><div class="seg">${Object.entries(POS).map(([k,v])=>`<button class="${z.pos===k?'on':''}" data-act="setpos" data-p="${k}">${v}</button>`).join('')}</div></div>`:''}
   ${z?themeList(z,inz):'<div class="empty">Choisis un lieu.</div>'}
  </div>
  <div class="bar">
@@ -827,7 +827,7 @@ function vSheet(){
     h+=head(`data-b="${b.id}"`,b.nom,secName('pci'));
     const ss=zl.filter(z=>grpOf(z)==='ss');
     if(ss.length)h+=row('tnav',`data-b="${b.id}" data-s="pci" data-g="ss"`,'Sous-sol',`${ss.length} lieu${ss.length>1?'x':''} · ${cnt(ss)} obs.`,curZ&&grpOf(curZ)==='ss'&&curZ.bat===b.id);
-    h+=zl.filter(z=>grpOf(z)==='loc').map(itemP).join('');
+    h+=zl.filter(z=>grpOf(z)==='loc').map(z=>itemP(z).replace(/<\/div>$/,`<button class="ic" data-act="dupl" data-z="${z.id}" aria-label="Ajouter un autre local du même type">+1</button></div>`)).join('');
     for(const c of [...new Set(zl.filter(z=>CAGET.includes(z.t)).map(z=>z.cage))]){const cl=zl.filter(z=>grpOf(z)==='cage:'+c);h+=row('tnav',`data-b="${b.id}" data-s="pci" data-g="cage:${esc(c)}"`,'Cage '+esc(c),`${cl.length} lieux · ${cnt(cl)} obs.`,curZ&&grpOf(curZ)==='cage:'+c&&curZ.bat===b.id)}
     h+=`<button class="chip" style="align-self:flex-start" data-act="addlieu" data-b="${b.id}">+ Lieu</button>`;
    }else if(T.grp){
@@ -913,6 +913,9 @@ const A={
  visite(){go('visite')},
  zones(){const z=zone(U.zone);U.tree=z?(z.bat?{b:z.bat,sec:LSEC[z.t],grp:LSEC[z.t]==='pci'&&grpOf(z)!=='loc'?grpOf(z):null}:{b:'commun'}):{};U.sheet={k:'zones'};render()},
  tree(){U.sheet={k:'zones'};render()},
+ dupl(el){const src=zone(el.dataset.z);const same=zonesOf(U.op).filter(q=>q.bat===src.bat&&q.t===src.t);
+  if(same.length===1&&!/\d$/.test(src.n))src.n=src.n+' 1';
+  const z={id:uid(),op:U.op,bat:src.bat,t:src.t,n:LT[src.t]+' '+(same.length+1),fin:null};S.zones.splice(S.zones.indexOf(same[same.length-1])+1,0,z);setZone(z.id);U.sheet=null;save();go('visite');toast(z.n+' créé : précise son emplacement')},
  setpos(el){const z=zone(U.zone);z.pos=el.dataset.p;save();render()},
  renpos(el){const z=zone(U.sheet.z);z.pos=el.dataset.p;save();render()},
  tnav(el){U.tree={b:el.dataset.b||null,sec:el.dataset.s||null,grp:el.dataset.g||null};render();const sh=document.querySelector('.sheet');if(sh)sh.scrollTop=0},
