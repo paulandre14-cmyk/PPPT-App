@@ -632,11 +632,13 @@ function vFiche(){
   </div>
   <div class="sec">Désordres</div>
   <div class="box">
-   ${s.c.some(isDz)?`<div class="pills">${s.c.filter(isDz).map(c=>`<button class="chip dz ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>`:''}
-   <input class="in" data-fx="dzAutre" placeholder="Autre désordre (préciser)" value="${esc(x.dzAutre||'')}">
+   <div class="mut">Touche un désordre : l'appareil photo s'ouvre pour l'illustrer.</div>
+   <div class="pills">${[...s.c.filter(isDz),...(x.cons||[]).filter(c=>isDz(c)&&!s.c.includes(c))].map(c=>`<button class="chip dz ${(x.cons||[]).includes(c)?'on':''}" data-act="cons" data-c="${esc(c)}">${esc(cl(c))}</button>`).join('')}</div>
+   <div class="row"><input class="in" id="dznew" placeholder="Autre désordre"><button class="chip" style="flex:0 0 auto" data-act="dzadd">+ Ajouter</button></div>
+   ${x.dzAutre?`<input class="in" data-fx="dzAutre" placeholder="Autre désordre (préciser)" value="${esc(x.dzAutre)}">`:''}
    ${!hasDz(x)?'<div class="mut">Aucun désordre : laisse vide.</div>':''}
    ${[...(x.cons||[]).filter(isDz),...(x.dzAutre?['@autre']:[])].map(c=>{const ps=((x.dzPh||{})[c]||[]).filter(p=>x.photos.includes(p));const lab=c==='@autre'?x.dzAutre:cl(c);
-    return `<div class="pt"><div class="row"><span class="sp" style="font-weight:600;color:#9A3412">${esc(lab)}</span><button class="chip" style="flex:0 0 auto;display:flex;align-items:center;gap:6px" data-act="dzph" data-c="${esc(c)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo du désordre</button></div>
+    return `<div class="pt"><div class="row"><span class="sp" style="font-weight:600;color:#9A3412">${esc(lab)}</span><button class="chip" style="flex:0 0 auto;display:flex;align-items:center;gap:6px" data-act="dzph" data-c="${esc(c)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${ps.length?'+ Photo':'Photo du désordre'}</button></div>
      ${ps.length?`<div class="pills">${ps.map(p=>`<img data-p="${p}" alt="Photo du désordre" style="width:72px;height:72px;object-fit:cover;border-radius:8px;background:#D4D4D8">`).join('')}</div>`:''}</div>`}).join('')}
   </div>
   <div class="sec">Préconisations de travaux</div>
@@ -986,7 +988,8 @@ const A={
  travech(el){const x=ob();const t=x.trav[+el.dataset.i];t.ech=t.ech===el.dataset.p?null:el.dataset.p;x.prio=bestEch(x);save();render()},
  suj(el){const x=ob();x.iaCheck=false;U.pickEl=false;if(x.sujet!==el.dataset.s){x.sujet=el.dataset.s;x.cons=[];x.val={};x.prio=null;x.trav=[];x.descAutre='';x.dzAutre=''}U.showAll=false;save();render()},
  all(){U.showAll=!U.showAll;render()},
- cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;x.cons=x.cons.includes(c)?x.cons.filter(q=>q!==c):[...x.cons,c];save();render()},
+ cons(el){const x=ob();x.iaCheck=false;const c=el.dataset.c;const add=!x.cons.includes(c);x.cons=add?[...x.cons,c]:x.cons.filter(q=>q!==c);save();render();if(add&&isDz(c)){U.dzC=c;shoot('dz')}},
+ dzadd(){const x=ob();const v=($('#dznew').value||'').trim();if(!v){toast('Saisis le désordre à ajouter');return}const c='!'+v;x.iaCheck=false;if(!x.cons.includes(c))x.cons.push(c);save();render();U.dzC=c;shoot('dz')},
  prio(el){const x=ob();x.iaCheck=false;x.prio=x.prio===el.dataset.p?null:el.dataset.p;save();render()},
  port(el){ob().port=el.dataset.p;ob().iaCheck=false;save();render()},
  rmph(el){const x=ob();const [p]=x.photos.splice(+el.dataset.i,1);if(x.cap)delete x.cap[p];if(x.dzPh)for(const k in x.dzPh)x.dzPh[k]=x.dzPh[k].filter(q=>q!==p);ddel('blobs',p);save();render()},
@@ -999,7 +1002,7 @@ const A={
   }catch(e){toast('Micro indisponible : '+e.message)}
  },
  recstop(){if(U.rec)U.rec.mr.stop()},
- closefiche(){if(U.rec)U.rec.mr.stop();cleanEmpty();const r=U.ret||'visite';U.ret=null;go(r)},
+ closefiche(){camMode='new';if(U.rec)U.rec.mr.stop();cleanEmpty();const r=U.ret||'visite';U.ret=null;go(r)},
  fill(el){const q=SJ[el.dataset.s];const zs=orderedZones(U.op).filter(z=>!z.bat||z.bat===U.cbat);const cur=zone(U.zone);
   const z=(cur&&(!cur.bat||cur.bat===U.cbat)&&(cur.t==='aut'||q.z.includes(cur.t)))?cur:(zs.find(z=>q.z.includes(z.t))||zs[0]);
   if(!z){toast('Crée d\'abord un lieu');return}
