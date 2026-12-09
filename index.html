@@ -550,7 +550,7 @@ function vVisite(){
   <div class="row"><button class="btn ghost" data-act="prevz" aria-label="Lieu précédent" style="flex:0 0 64px">◀</button><button class="btn ghost" data-act="nextz">Lieu suivant ▶</button></div>
  </div>
  <div class="main">
-  ${z&&LOCT.includes(z.t)&&!z.pos?`<div class="box" style="border:1.5px solid var(--acc)"><div class="h">Où se trouve ce local ?</div><div class="seg">${Object.entries(POS).map(([k,v])=>`<button data-act="setpos" data-p="${k}">${v}</button>`).join('')}</div></div>`:''}
+  ${z&&LOCT.includes(z.t)?`<div class="box" style="gap:8px;${z.pos?'':'border:1.5px solid var(--acc)'}"><div class="row"><span class="h sp">${z.pos?'Emplacement du local':'Où se trouve ce local ?'}</span>${z.pos?'<span class="mut">touche pour modifier</span>':''}</div><div class="seg">${Object.entries(POS).map(([k,v])=>`<button class="${z.pos===k?'on':''}" data-act="setpos" data-p="${k}">${v}</button>`).join('')}</div></div>`:''}
   ${z?themeList(z,inz):'<div class="empty">Choisis un lieu.</div>'}
  </div>
  <div class="bar">
