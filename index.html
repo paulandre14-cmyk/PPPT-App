@@ -99,7 +99,7 @@ const LOTS=[
  ['structure','Structure'],['toiture','Toiture'],['facades','Façades'],['fenetres','Fenêtres et occultations'],
  ['caves','Caves'],['ventilation','Ventilation'],['eau','Eau froide'],['evac','Évacuation EU / EV / EP'],
  ['elec','Électricité'],['gaz','Gaz'],['chauffage','Production chauffage / ECS'],['circulations','Circulations intérieures'],['ascenseur','Ascenseur'],
- ['locaux','Locaux communs / OM'],['incendie','Sécurité incendie']
+ ['locaux','Locaux communs / OM'],['incendie','Sécurité incendie'],['abords','Abords et espaces extérieurs']
 ].map(([id,n])=>({id,n}));
 const LOTN=Object.fromEntries(LOTS.map(l=>[l.id,l.n]));
 const LT={acc:'Accès / voiries / stationnement',annexe:'Locaux annexes communs',pied:'Pieds de façade / réseaux',fac:'Façade',toit:'Toiture – couverture',comb:'Combles',
@@ -212,6 +212,33 @@ const SUJ=[
  ['as_port','ascenseur','Portes palières','asc',0,['Automatiques','Battantes','!Dégradées']],
  ['as_conf','ascenseur','Mise en conformité','asc',1,['Travaux réalisés','!Mise en conformité à prévoir','Non renseigné']],
  ['as_ct','ascenseur','Contrat / contrôle technique','asc',1,['Contrat en cours','Contrôle technique à jour','!Contrôle dépassé']],
+ ['ab_voi','abords','Voiries et allées','',0,['Enrobé','Pavés','Gravillons','!Nids-de-poule','!Affaissement','!Fissuration']],
+ ['ab_clo','abords','Portail, clôtures','',0,['Portail motorisé','Portail manuel','Clôture grillagée','Muret','!Corrosion','!Motorisation HS','!Clôture dégradée']],
+ ['ab_ev','abords','Espaces verts, arbres','',0,['Pelouse','Haies','Arbres de haute tige','!Arbres trop proches des façades','!Racines (réseaux, fondations)']],
+ ['ab_ecl','abords','Éclairage extérieur','',0,['Bornes','Appliques','Détecteurs','!Hors service','!Insuffisant']],
+ ['pk_sol','abords','Sol, marquage','',0,['Enrobé','Béton','Marquage au sol','!Fissuré','!Marquage effacé']],
+ ['pk_porte','abords','Porte de garage, portail','',0,['Basculante','Sectionnelle','Motorisée','!Motorisation HS','!Dégradée']],
+ ['lo_vent','locaux','Ventilation du local','',0,['Naturelle','Mécanique','!Absente','!Insuffisante']],
+ ['lo_porte','locaux','Porte, serrurerie','',0,['Métallique','Bois','!Dégradée','!Fermeture défaillante']],
+ ['lo_eau','locaux',"Point d'eau, siphon",'',0,['Présent','Absent','!Siphon bouché']],
+ ['fa_vb','facades','Ventilations basses, vide sanitaire','',0,['Présentes','!Obstruées','!Absentes']],
+ ['fa_mod','facades','Corniches, modénatures','',0,['Béton','Pierre','!Épaufrures','!Fers apparents','!Chute de matériaux']],
+ ['to_etan','toiture','Étanchéité toiture-terrasse','',0,['Bitumineuse','Membrane synthétique','Gravillons','Végétalisée','!Cloquage','!Relevés décollés','!Végétation parasite','!Infiltrations']],
+ ['to_souche','toiture','Souches de cheminée','',0,['Briques','Enduit','!Fissurées','!Solin dégradé','!Mitron cassé']],
+ ['to_secu','toiture','Accès et sécurité en toiture','',0,['Lignes de vie','Crochets de sécurité','Garde-corps de toiture','Absents','!Non conformes']],
+ ['to_ant','toiture','Antennes, équipements techniques','',0,['Antennes','Paraboles','Relais téléphonie','!Fixations dégradées']],
+ ['to_para','toiture','Paratonnerre','',0,['Présent','Absent','!Vérification dépassée']],
+ ['to_trap','toiture',"Trappe d'accès",'',0,['Présente','!Non isolée','!Inaccessible']],
+ ['to_vent','toiture','Ventilation des combles','',0,['Chatières','Closoirs ventilés','!Insuffisante','!Condensation']],
+ ['ve_sort','ventilation','Sorties de ventilation, extracteurs','',0,['Extracteur VMC','Chapeaux de ventilation','!Extracteur HS','!Chapeaux dégradés']],
+ ['ve_caisson','ventilation','Caisson VMC','',0,['Simple flux','Hygroréglable','Basse consommation','!Bruyant','!Vétuste','!Hors service']],
+ ['to_lant','incendie','Lanterneau de désenfumage','',0,['Présent','Absent','!Commande HS','!Vitrage cassé']],
+ ['ch_vent','chauffage','Ventilation haute et basse','',0,['Conforme','!Insuffisante','!Obstruée']],
+ ['ci_porte','circulations',"Porte d'entrée, sas",'',0,['Métallique','Bois','Vitrée','Ferme-porte','!Ferme-porte HS','!Vitrage cassé','!Dégradée']],
+ ['ci_inter','circulations','Interphone, digicode','',0,['Interphone audio','Visiophone','Digicode','Vigik','!Hors service','!Vétuste']],
+ ['st_esc','structure','Escalier (structure, marches)','',0,['Béton','Bois','Métal','!Marches abîmées','!Fissures','!Nez de marche décollés']],
+ ['vo_trap','locaux',"Trappes d'étage",'',0,['Condamnées','En service','!Dégradées']],
+ ['vo_vent','locaux','Ventilation du vide-ordures','',0,['Présente','!Absente']],
 ].map(([id,lot,l,z,req,c,f])=>({id,lot,l,z:z.split(' '),req:!!req,c,f:f||[]}));
 // anciens codes de zone -> nouveaux types de lieux
 const ZOLD={ext:['pied','acc'],fac:['fac'],toit:['toit','comb'],ss:['ssd','cave','tech'],loc:['om','velo','sech','annexe'],chf:['chf'],cage:['hall','esc','coul','gaine'],log:['log']};
@@ -229,17 +256,45 @@ const ZOV={to_couv:['toit'],to_charp:['comb','toit'],to_isol:['comb'],to_ep:['to
  in_cf:['ssd','esc','coul'],ca_cloi:['cave'],ca_ecl:['ssd','cave'],ca_vent:['ssd','cave'],ca_isol:['ssd','cave']};
 SUJ.forEach(s=>{s.z=ZOV[s.id]||[...new Set(s.z.flatMap(t=>ZOLD[t]||[t]))];if(['ci_ve','el_ecl','in_ext','ca_infil','lo_murs','lo_sol','st_pl','in_cf','ca_vent','in_risk','ev_chute'].includes(s.id)&&!s.z.includes('park'))s.z.push('park')});
 const SJ=Object.fromEntries(SUJ.map(s=>[s.id,s]));
+// Checklists par type de lieu (validées) — « * » = obligatoire, « :… » = libellé dans ce lieu
+const CKS={
+ acc:'ab_voi*:Voiries et allées|ab_clo|ab_ev:Espaces verts, arbres proches|ab_ecl|ci_acc*:Accès PMR|ci_ve:Recharge véhicules électriques|ev_ep:Réseau EP, regards|ea_cpt:Compteur général d\'eau (regard)|ga_liv:Point de livraison gaz|el_liv:Point de livraison électrique|in_acc*:Accès pompiers (voie échelle, voie engins)|in_fam*|in_igh|in_cs:Colonne sèche (raccord)',
+ annexe:'lo_om*:Local OM commun|lo_murs|lo_sol|to_couv:Couverture du local|lo_cont|lo_vent|lo_porte|el_ecl:Éclairage',
+ pied:'st_fond*:Fondations, tassements|fa_soub|fa_can:Caniveaux en pied de façade|fa_vb|ev_pied:Pieds de chute, regards|ev_ep|ga_liv*:Point de livraison gaz|el_liv*:Point de livraison électrique',
+ fac:'st_gen*:Structure porteuse (fissures)|fa_enduit*:Enduit, revêtement|fa_isol*|fa_mod|fa_balc:Balcons, loggias|fa_gc|to_ep*:Descentes EP|to_deb:Débords, sous-faces|fe_men*|fe_occ*|fe_ete',
+ toit:'to_couv*|to_etan|to_ep*:Gouttières, chéneaux|to_souche|to_secu:Accès et sécurité en toiture (lignes de vie, crochets)|to_ant|to_para|ve_sort|to_lant',
+ comb:'to_charp*|to_isol*:Isolation des combles|to_trap|to_vent|ve_caisson|ve_cond',
+ ssd:'st_gen*:Structure porteuse|ca_plaf:Planchers, plafond|ca_murs|ca_sol|ca_infil|ca_isol*|ca_usage*|ca_acces|ca_ecl:Éclairage|ca_vent:Ventilation|ev_chute*|ev_pied|ev_coll|ev_dn:Diamètres, raccords|ea_van*:Vannes, colonnes EF|ea_dist:Distribution, matériaux|in_cf:Portes CF, recoupements|in_ext*|in_baes|in_risk:Locaux à risque CF / PF',
+ cave:'ca_cloi:Cloisonnement|ca_murs|ca_plaf:Plafond|ca_sol|ca_infil|ca_ecl:Éclairage|ca_vent:Ventilation',
+ om:'lo_om*:Local OM (état, encombrement)|lo_murs|lo_sol|lo_cont|lo_vent|lo_eau|lo_porte|el_ecl:Éclairage|in_ext:Extincteur',
+ velo:'lo_velo:Encombrement|lo_murs|lo_sol|lo_porte|el_ecl:Éclairage|ca_infil:Infiltrations, humidité',
+ sech:'lo_velo:Encombrement|lo_murs|lo_sol|lo_porte|el_ecl:Éclairage|ca_infil:Infiltrations, humidité',
+ chf:'ch_chf*:Chaufferie (état général)|ch_prod*|ch_ecs*|ch_reg|ch_cpt:Comptage|ch_vent|ga_col:Arrivée gaz, organe de coupure|in_risk:Portes CF, local à risque|in_ext:Extincteur',
+ tech:'ea_cpt*:Compteur général EF|ea_van:Vannes|el_tab*:Tableau électrique parties communes|el_secu|el_cpt:Comptage électrique|ga_col:Arrivée gaz|ga_det|in_risk:Local à risque CF / PF|in_ext:Extincteur',
+ park:'st_pl:Structure, plafond|pk_sol|ca_infil:Infiltrations|el_ecl:Éclairage|ca_vent:Ventilation, désenfumage|ci_ve:Recharge véhicules électriques|pk_porte|ev_chute:Chutes, réseaux apparents|in_cf:Portes CF|in_ext',
+ hall:'ci_porte|ci_inter|ci_bal|ci_murs|ci_plaf|ci_sol|fe_men|el_ecl:Éclairage|el_tab:Tableau électrique|ci_acc*:Accès PMR|in_plan*|ci_therm*:Thermique (chauffé ou non)',
+ esc:'st_esc|ci_rev*:Revêtements (synthèse)|ci_murs|ci_plaf|ci_sol|ci_gc:Garde-corps, main courante|ci_vit:Vitrages|fe_men|fe_porte|el_ecl:Éclairage|el_col*|el_cpt:Comptage|ga_col*:Colonne gaz|ea_van:Colonne EF|in_desf*|in_plan|in_baes|in_ext|in_cs|ci_therm*:Thermique (chauffé ou non)|ci_risk:Matériaux à risque (plomb, amiante)',
+ coul:'ci_murs|ci_plaf|ci_sol|fe_porte|el_ecl:Éclairage|in_desf|in_baes|in_cf:Portes CF',
+ gaine:'el_col|el_gaine:Gaines (recoupement aux planchers)|ga_col:Colonne gaz|ga_vg|ea_van:Colonne EF|ea_trav:Traversées, calfeutrements|ev_chute|ev_gaine|el_cpt:Compteurs',
+ asc:'as_cab|as_mach|as_port|as_conf*|as_ct*:Contrat, contrôle technique',
+ vo:'lo_vo*:Vide-ordures (état, condamnation)|vo_trap|vo_vent',
+ log:'ve_vmc*|ve_ea|ve_det|fe_men*|fe_occ|fe_ete|fa_gc|fa_balc:Balcon, loggia|ch_prod*|ch_ecs*|ch_em|ch_reg|ga_chau:Chaudière gaz|ga_col:Arrivée gaz|ea_div:Compteurs|el_log:Installation électrique|st_pl:Planchers, fissures|ea_dist:Canalisations plomb (suspicion)'
+};
+const CK={},REQT={};
+for(const [t,str] of Object.entries(CKS)){CK[t]=str.split('|').map(x=>{const m=x.match(/^([a-z_]+)(\*)?(?::(.*))?$/);return {id:m[1],req:!!m[2],l:m[3]||null}});
+ for(const it of CK[t]){if(!SJ[it.id])console.warn('sujet inconnu',it.id);if(it.req)(REQT[it.id]=REQT[it.id]||new Set()).add(t)}}
+SUJ.forEach(s=>{s.z=Object.keys(CK).filter(t=>CK[t].some(i=>i.id===s.id));s.req=!!REQT[s.id]});
+const ckLabel=(t,id)=>{const i=(CK[t]||[]).find(q=>q.id===id);return (i&&i.l)||(SJ[id]||{}).l||id};
+const ckReq=(t,id)=>!!((CK[t]||[]).find(q=>q.id===id)||{}).req;
+
 const SYN=[
- ['construction','Date de construction / permis de construire'],['ravalement','Date et nature du dernier ravalement'],
- ['combles','Isolation des combles (date, type)'],['travaux10','Travaux réalisés sur les 10 dernières années'],
- ['votes','Travaux votés ou en cours'],['sinistres','Sinistres en cours (infiltrations, dégâts des eaux…)'],
- ['dta','DTA / diagnostic amiante parties communes'],['plomb','CREP / diagnostic plomb (peintures, canalisations)'],
- ['dpe','DPE collectif / audit énergétique'],['dtg','Diagnostic technique global (DTG)'],
- ['ct_vmc','Contrat d\'entretien VMC'],['ct_chauf','Contrat d\'entretien chaufferie / chaudières'],
- ['ct_incendie','Contrat sécurité incendie (extincteurs, désenfumage) et date du dernier contrôle'],
- ['ct_vo','Vide-ordures / colonne sèche : contrôles quinquennaux'],['ct_eau','Contrat d\'entretien eau / compteurs'],
- ['plans','Plans du bâtiment disponibles'],['ct_asc','Ascenseur : contrat d\'entretien et date du dernier contrôle technique quinquennal']
-].map(([id,l])=>({id,l}));
+ ['reglement','Règlement de copropriété',1],['plans','Plans du bâtiment',1],['construction','Date de construction, permis',0],['typo','Typologie et surfaces des lots',0],
+ ['dta','DTA (amiante)',1],['plomb','CREP (plomb)',1],['dpe','DPE collectif, audit énergétique',1],['dtg','DTG',0],['ct_asc','Contrôle technique ascenseur',0],
+ ['carnet',"Carnet d'entretien",0],['pvag','PV des dernières AG',0],['travaux10','Travaux réalisés (10 ans), factures',0],['votes','Travaux votés, devis',0],
+ ['sinistres','Sinistres en cours',0],['ravalement','Date du dernier ravalement',0],['combles','Isolation des combles (date, type)',0],['ct_vmc','Contrat VMC',0],
+ ['ct_chauf','Contrat chauffage, chaufferie',0],['ct_incendie','Contrat sécurité incendie',0],['ct_vo','Contrôles quinquennaux (vide-ordures, colonne sèche)',0],
+ ['conso','Consommations élec / gaz communes (3 ans)',0]
+].map(([id,l,r])=>({id,l,req:!!r}));
 const SYNST={dem:['À demander','t-bad'],env:['Demandé','t-warn'],recu:['Reçu','t-ok'],so:['Sans objet','']};
 const OPF=[['num','N° affaire'],['nom','Nom de l\'opération'],['adr','Adresse'],['syndic','Syndic (cabinet)'],
  ['annee','Année de construction'],['logements','Nombre de logements (copropriété)'],['parcelle','Surface de la parcelle (m²)']];
@@ -247,6 +302,14 @@ const PRIO=['Urgent','Court terme','Moyen terme','Long terme'];
 const ECH={'Urgent':'Année 1','Court terme':'Année 3','Moyen terme':'Année 6','Long terme':'Année 10'};
 // Préconisations de travaux proposées par élément (complétables avec « Autre »)
 const TRAV={
+ ab_voi:['Réfection des enrobés','Reprise ponctuelle des voiries'],ab_clo:['Remplacement du portail','Réparation de la motorisation','Réfection des clôtures'],ab_ev:['Élagage / abattage','Entretien des espaces verts'],
+ ab_ecl:["Remplacement de l'éclairage extérieur (LED + détecteurs)"],pk_sol:['Réfection du sol','Reprise du marquage'],pk_porte:['Remplacement de la porte de garage','Réparation de la motorisation'],
+ lo_vent:["Création d'une ventilation"],lo_porte:['Remplacement de la porte'],lo_eau:["Création d'un point d'eau et d'un siphon de sol"],fa_vb:['Dégagement des ventilations basses'],
+ fa_mod:['Purge et réfection des corniches','Pose de bavettes zinc'],to_etan:["Réfection de l'étanchéité avec isolation",'Reprise des relevés','Nettoyage des évacuations'],
+ to_souche:['Réfection des souches de cheminée'],to_secu:['Mise en place de lignes de vie / crochets de sécurité'],to_ant:['Dépose des antennes obsolètes'],to_para:['Vérification du paratonnerre'],
+ to_trap:['Remplacement par une trappe isolée'],to_vent:['Amélioration de la ventilation des combles'],ve_sort:["Remplacement de l'extracteur VMC"],ve_caisson:['Remplacement du caisson VMC basse consommation'],
+ to_lant:['Remplacement du lanterneau de désenfumage'],ch_vent:['Mise en conformité des ventilations de la chaufferie'],ci_porte:["Remplacement de la porte d'entrée",'Remplacement du ferme-porte'],
+ ci_inter:["Remplacement de l'interphonie"],st_esc:['Réparation des marches','Pose de nez de marche'],vo_trap:['Condamnation des trappes'],vo_vent:["Création d'une ventilation"],
  st_gen:['Reprise des fissures structurelles','Diagnostic structure (BET)'],st_pl:['Diagnostic structure (BET)','Renforcement du plancher'],st_ref:['Reprise des fissures'],st_fond:['Diagnostic géotechnique','Reprise en sous-œuvre'],
  to_couv:['Réfection de la couverture avec isolation','Démoussage et traitement hydrofuge','Remplacement des tuiles cassées','Révision du faîtage et des rives'],
  to_charp:['Traitement de la charpente','Remplacement des bois dégradés'],to_isol:['Isolation des combles R ≥ 7 m².K/W'],to_ep:['Remplacement des gouttières et descentes','Nettoyage des chéneaux et gouttières'],
@@ -321,7 +384,7 @@ function orderedZones(opId){
  return zonesOf(opId).slice().sort((a,b)=>bi(a.bat)-bi(b.bat)||si(a.t)-si(b.t)||grpRank(a)-grpRank(b)||String(a.cage||'').localeCompare(String(b.cage||''))||LORD.indexOf(a.t)-LORD.indexOf(b.t)||(a.ord||0)-(b.ord||0)||a.n.localeCompare(b.n,'fr',{numeric:true}));
 }
 const ckey=(opId,batId,sid)=>opId+'|'+(batId||'')+'|'+sid;
-const sugFor=z=>SUJ.filter(s=>z&&(z.t==='aut'||s.z.includes(z.t)));
+const sugFor=z=>!z?[]:z.t==='aut'?SUJ:(CK[z.t]||[]).map(i=>SJ[i.id]).filter(Boolean);
 function coverage(opId,batId){
  const zs=zonesOf(opId).filter(z=>!z.bat||!batId||z.bat===batId);
  const zids=new Set(zs.map(z=>z.id));const types=new Set(zs.map(z=>z.t));
@@ -329,7 +392,7 @@ function coverage(opId,batId){
  return LOTS.map(l=>{
   const rel=SUJ.filter(s=>s.lot===l.id&&s.z.some(t=>types.has(t)));
   if(!rel.length&&!os.some(x=>SJ[x.sujet]&&SJ[x.sujet].lot===l.id))return null;
-  const pts=rel.filter(s=>s.req).map(s=>{const n=os.filter(o=>o.sujet===s.id).length;const st=n?'ok':(S.checks[ckey(opId,batId,s.id)]||(zs.some(z=>(z.so||[]).includes(s.id))&&!zs.some(z=>s.z.includes(z.t)&&!(z.so||[]).includes(s.id))?'so':null));return {s,n,st}});
+  const pts=rel.filter(s=>REQT[s.id]&&[...REQT[s.id]].some(t=>types.has(t))).map(s=>{const n=os.filter(o=>o.sujet===s.id).length;const st=n?'ok':(S.checks[ckey(opId,batId,s.id)]||(zs.some(z=>(z.so||[]).includes(s.id))&&!zs.some(z=>s.z.includes(z.t)&&!(z.so||[]).includes(s.id))?'so':null));return {s,n,st}});
   return {l,pts,done:pts.filter(p=>p.st).length,tot:pts.length,os};
  }).filter(Boolean);
 }
@@ -506,10 +569,10 @@ function themeList(z,inz){
  const row=(s,lst)=>{const isSo=so.includes(s.id)&&!lst.length;const sums=lst.map(obsSum);const anyDz=sums.some(q=>q.dz.length);const ph=lst.reduce((a,x)=>a+(x.photos||[]).length,0);
   const cls=isSo?'so':anyDz?'dz':lst.length?'ok':'';
   const sub=isSo?'sans objet':lst.length===1?sums[0].txt:lst.length?lst.length+' constats':'à voir';
-  let r=`<button class="th ${cls}" data-act="theme" data-s="${s.id}"><span class="dot ${cls}"></span><span style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:15px">${esc(s.l)}</span><span class="mut" style="${anyDz?'color:#9A3412':''};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span>${ph?`<span class="tag">${ph} photo${ph>1?'s':''}</span>`:''}<span style="transform:rotate(-90deg);display:flex;color:#71717A">${IC.chev}</span></button>`;
+  let r=`<button class="th ${cls}" data-act="theme" data-s="${s.id}"><span class="dot ${cls}"></span><span style="flex:1;display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:15px">${esc(ckLabel(z.t,s.id))}${ckReq(z.t,s.id)?' <span style="color:var(--warn)" title="obligatoire">★</span>':''}</span><span class="mut" style="${anyDz?'color:#9A3412':''};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span>${ph?`<span class="tag">${ph} photo${ph>1?'s':''}</span>`:''}<span style="transform:rotate(-90deg);display:flex;color:#71717A">${IC.chev}</span></button>`;
   if(lst.length>1)r+=lst.map((x,i)=>`<button class="sub" data-act="openob" data-id="${x.id}"><span class="mut" style="flex:1;${sums[i].dz.length?'color:#9A3412':''}">#${obNum(x)} · ${esc(sums[i].txt)}</span>${(x.photos||[]).length?`<span class="tag">${x.photos.length}</span>`:''}</button>`).join('');
   return r};
- for(const l of LOTS){const g=sug.filter(s=>s.lot===l.id);if(!g.length)continue;
+ for(const l of [...new Set(sug.map(q=>q.lot))].map(id=>LOTS.find(x=>x.id===id))){const g=sug.filter(s=>s.lot===l.id);if(!g.length)continue;
   h+=`<div class="sec">${esc(l.n)}</div>`+g.map(s=>row(s,inz.filter(x=>x.sujet===s.id))).join('')}
  const oth=[...new Set(other.map(x=>x.sujet))];
  if(oth.length)h+=`<div class="sec">Autres éléments</div>`+oth.map(id=>row(SJ[id],inz.filter(x=>x.sujet===id))).join('');
@@ -672,7 +735,7 @@ function vInfo(){
   <div class="box" style="gap:8px">${OPF.map(([k,l])=>`<label class="mut" for="op_${k}">${esc(l)}</label><input id="op_${k}" class="in" data-opf="${k}" value="${esc(o[k]||'')}">`).join('')}</div>
   <div class="row"><div class="sec sp">Questions syndic / documents</div><div class="mut">${synTodo(o.id)} en attente</div></div>
   ${synList(o.id).map(q=>{const a=sy[q.id]||{};const st=a.st||'dem';return `<div class="box" style="gap:8px">
-   <div class="row"><span class="h sp">${esc(q.l)}</span><span class="tag ${SYNST[st][1]}">${SYNST[st][0]}</span></div>
+   <div class="row"><span class="h sp">${esc(q.l)}${q.req?' <span class="tag t-warn">obligatoire</span>':''}</span><span class="tag ${SYNST[st][1]}">${SYNST[st][0]}</span></div>
    <div class="seg">${Object.entries(SYNST).map(([k,v])=>`<button class="${st===k?'on':''}" data-act="synst" data-q="${q.id}" data-k="${k}">${v[0]}</button>`).join('')}</div>
    <textarea class="in" style="min-height:52px" data-syn="${q.id}" placeholder="Réponse / référence du document">${esc(a.txt||'')}</textarea></div>`}).join('')}
   <button class="btn" data-act="syncopy" style="flex:0 0 auto">Copier la liste des questions en attente</button>
