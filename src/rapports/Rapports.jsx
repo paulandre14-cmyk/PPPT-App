@@ -1260,7 +1260,7 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
   return { formes, barre, barre2, zone, canvasEl, dims: dimsImg, pret, annulerTrace };
 }
 
-function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = false, finRecad, demarrerRecad, compact = false, paletteRepliee = false, desordres = null, codes = null, nouveauDesordre = null }) {
+function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = false, finRecad, demarrerRecad, compact = false, paletteRepliee = false, desordres = null, codes = null, nouveauDesordre = null, pleineLargeur = false }) {
   const zoomRef = useRef(null);
   const a = useAnnotateur_(photo, { onCommit, selRef, maxPx: 3000, compact, paletteRepliee, desordres, codes, nouveauDesordre });
   const rc = useRecadrage_(photo.recadrage, a.dims);
@@ -1277,7 +1277,8 @@ function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = 
     const rv = photo.recadrage && !modeRecad ? photo.recadrage : { x: 0, y: 0, w: 1, h: 1 };
     const maj = () => {
       const cw = a.dims.w * rv.w, ch = a.dims.h * rv.h;
-      const k = Math.min((el.clientWidth - 12) / cw, (el.clientHeight - 12) / ch);
+      const m = pleineLargeur ? 0 : 12; // terrain : la photo occupe toute la largeur
+      const k = Math.min((el.clientWidth - m) / cw, (el.clientHeight - m) / ch);
       setTaille({ w: Math.max(50, cw * k), h: Math.max(50, ch * k), k, rv });
     };
     maj();
@@ -1385,8 +1386,11 @@ function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = 
   };
   const rec = photo.recadrage;
   const dimStyle = taille ? { width: taille.w, height: taille.h } : { visibility: "hidden" };
+  // Terrain : hauteur de la zone photo selon les proportions de la photo (cadre pleine largeur)
+  const rvA = photo.recadrage && !modeRecad ? photo.recadrage : { w: 1, h: 1 };
+  const ratioPhoto = a.dims ? (a.dims.h * rvA.h) / (a.dims.w * rvA.w) : 0.75;
   return <>
-    <div className="rpe-photo-centre">
+    <div className="rpe-photo-centre" style={pleineLargeur ? { "--ratio": ratioPhoto } : undefined}>
       <div className="rpe-annot" ref={boite} onPointerDownCapture={panDebut} onPointerMoveCapture={panBouge} onPointerUpCapture={panFin} onPointerCancelCapture={panFin}>
         <div className="rpe-zoomable" ref={zoomRef} style={{ ...dimStyle, overflow: "hidden", transform: `translate(${vz.x}px, ${vz.y}px) scale(${vz.z})` }}>
           {a.canvasEl(taille && a.dims ? {
@@ -1397,7 +1401,7 @@ function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = 
         </div>
         {!a.pret && <p className="reg-check-hint" style={{ position: "absolute" }}><Loader2 size={12} className="spin" /> Chargement…</p>}
       </div>
-      <div className="rpe-zoom-ctrl">
+      <div className={"rpe-zoom-ctrl" + (vz.z > 1 || modeRecad ? " zoome" : "")}>
         <button type="button" onClick={() => zoomer(1 / 1.4)} disabled={vz.z <= 1} title="Dézoomer">−</button>
         <span>{Math.round(vz.z * 100)} %</span>
         <button type="button" onClick={() => zoomer(1.4)} title="Zoomer (Cmd + molette)">+</button>
@@ -3264,7 +3268,7 @@ const OPTIONS_TERRAIN_ = { parPage: 6, legende: "numero", avecDate: true, plan: 
 
 const ReconnaissanceVocale_ = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 
-function BoutonDictee({ onTexte }) {
+function BoutonDictee({ onTexte, court = false }) {
   const [actif, setActif] = useState(false);
   const rec = useRef(null);
   if (!ReconnaissanceVocale_) return null;
@@ -3276,7 +3280,7 @@ function BoutonDictee({ onTexte }) {
     r.onend = () => setActif(false); r.onerror = () => setActif(false);
     rec.current = r; setActif(true); r.start();
   };
-  return <button type="button" className={"tr-micro" + (actif ? " actif" : "")} onClick={basculer} title="Dicter la légende">{actif ? "● écoute…" : "🎤 Dicter"}</button>;
+  return <button type="button" className={"tr-micro" + (actif ? " actif" : "")} onClick={basculer} title="Dicter la légende">{actif ? (court ? "●" : "● écoute…") : (court ? "🎤" : "🎤 Dicter")}</button>;
 }
 
 function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer, onNav, onNouveauDesordre, onCreerDesordre, onSupprimer, onPhotoSuivante, rapide = false, onLocaliser, titrePlanLoc = "", onMajDesordre }) {
@@ -3303,8 +3307,8 @@ function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer,
   );
   const entete = <>
     <div className="tr-pp-leg">
-      <textarea rows={2} value={legende} onChange={(e) => setLegende(e.target.value)} onBlur={enregistrerLegende} placeholder="Légende / observation" />
-      <BoutonDictee onTexte={(t) => setLegende((l) => (l.trim() ? `${l.trim()} ${t}` : t.charAt(0).toUpperCase() + t.slice(1)))} />
+      <textarea rows={1} value={legende} onChange={(e) => setLegende(e.target.value)} onBlur={enregistrerLegende} placeholder="Légende / observation" />
+      <BoutonDictee court onTexte={(t) => setLegende((l) => (l.trim() ? `${l.trim()} ${t}` : t.charAt(0).toUpperCase() + t.slice(1)))} />
     </div>
     <div className="tr-gravites tr-pp-grav">
       {[{ id: "", label: "Aucune", css: "#666" }, ...GRAVITES_PHOTO].map((g) => (
@@ -3372,7 +3376,7 @@ function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer,
     <div className={"tr-page-photo" + (rapide ? " rapide" : "")}>
       {bandeau}
       {!url ? <div className="rpe-photo-centre"><div className="rapport-conv">…</div></div> : (
-        <AnnotateurInline key={p.id} photo={{ ...p, url, formes: p.formes || [] }} selRef={selRef} entete={entete} apres={apres} compact={rapide} paletteRepliee
+        <AnnotateurInline key={p.id} photo={{ ...p, url, formes: p.formes || [] }} selRef={selRef} entete={entete} apres={apres} compact paletteRepliee pleineLargeur
           desordres={rapport.desordres} codes={codes} nouveauDesordre={async (t) => (await onCreerDesordre(t))?.id}
           onCommit={(formes) => { const l = liensDesordresApres_(pRef.current.desordres, pRef.current.formes, formes); onMaj(l ? { formes, desordres: l } : { formes }); }}
           modeRecad={modeRecad} demarrerRecad={() => setModeRecad(true)}
