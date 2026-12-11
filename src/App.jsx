@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Camera, ClipboardList, FileText, LogOut, Monitor, Plus, Trash2, Loader2, RefreshCw } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import * as api from "./rapports/api";
-import { RapportPhotosModal, TerrainApp, chargerTripode, useRetour_ } from "./rapports/Rapports.jsx";
+import { RapportPhotosModal, TerrainApp, chargerTripode, useRetour_, synchroModeles_ } from "./rapports/Rapports.jsx";
 
 const BASE = import.meta.env.BASE_URL;
 const estMobile = () => window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 820;
@@ -124,6 +124,13 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+  // Modèles de texte de l'agence : chargés à la connexion et au retour du réseau
+  useEffect(() => {
+    if (!session) return undefined;
+    synchroModeles_();
+    window.addEventListener("online", synchroModeles_);
+    return () => window.removeEventListener("online", synchroModeles_);
+  }, [session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (session === undefined) return <div className="tp-vide"><Loader2 size={18} className="spin" /></div>;
   if (!session) return <Connexion />;
   if (ecran === "terrain") return <TerrainApp session={session} onAccueil={() => setEcran("accueil")} onBureau={() => setEcran("rapports")} />;

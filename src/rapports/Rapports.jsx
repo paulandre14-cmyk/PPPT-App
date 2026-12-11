@@ -56,43 +56,102 @@ const GRAVITES_PHOTO = [
 
 const graviteInfo_ = (id) => GRAVITES_PHOTO.find((g) => g.id === id) || null;
 
-// Types de rapport : titre, introduction et conclusion proposés (modifiables ensuite)
+// Types de rapport : titre, introduction et conclusion proposés (modifiables ensuite).
+// Les textes sont des modèles : [client], [adresse] et [date] sont remplacés par les données du rapport.
 const TYPES_RAPPORT_ = [
   { id: "Constat", titre: "Rapport de constat",
-    intro: (m) => `${m.demande}, Tripode Architecture s'est rendu sur place ${m.date} ${m.lieu} afin de constater l'état des lieux. Le présent rapport décrit les observations faites lors de la visite, illustrées par des photographies. Il ne comporte ni recherche des causes ni préconisation de travaux.`,
+    intro: "À la demande de [client], Tripode Architecture s'est rendu sur place le [date] au [adresse] afin de constater l'état des lieux. Le présent rapport décrit les observations faites lors de la visite, illustrées par des photographies. Il ne comporte ni recherche des causes ni préconisation de travaux.",
     conclusion: "Les constatations ci-dessus reflètent l'état observé le jour de la visite, depuis les zones accessibles, sans sondage ni démontage." },
   { id: "Expertise", titre: "Rapport d'expertise",
-    intro: (m) => `${m.demande}, Tripode Architecture a procédé ${m.date} à l'examen technique ${m.lieuDe}. Le présent rapport présente les désordres relevés, l'analyse de leurs causes probables et les préconisations de reprise.`,
+    intro: "À la demande de [client], Tripode Architecture a procédé le [date] à l'examen technique du [adresse]. Le présent rapport présente les désordres relevés, l'analyse de leurs causes probables et les préconisations de reprise.",
     conclusion: "Les causes probables et les travaux de reprise sont précisés pour chaque désordre. Ces conclusions reposent sur un examen visuel des parties accessibles, sans sondage destructif ; des investigations complémentaires pourront être nécessaires pour les confirmer." },
   { id: "Diagnostic", titre: "Rapport de diagnostic",
-    intro: (m) => `${m.demande}, Tripode Architecture a réalisé ${m.date} le diagnostic ${m.lieuDe}. Le présent rapport décrit l'état des ouvrages observés, les désordres relevés classés par gravité et les préconisations de travaux, hiérarchisées par priorité.`,
+    intro: "À la demande de [client], Tripode Architecture a réalisé le [date] le diagnostic du [adresse]. Le présent rapport décrit l'état des ouvrages observés, les désordres relevés classés par gravité et les préconisations de travaux, hiérarchisées par priorité.",
     conclusion: "Les désordres de gravité urgente sont à traiter sans délai ; les autres travaux peuvent être programmés selon les priorités indiquées. Ce diagnostic repose sur un examen visuel des parties accessibles, sans sondage destructif." },
 ];
-const TITRES_MODELES_ = ["Rapport photographique", ...TYPES_RAPPORT_.map((t) => t.titre)];
-// Texte vide ou issu d'un modèle (remplaçable sans demander)
-const texteModele_ = (v) => !(v || "").trim() || TYPES_RAPPORT_.some((t) => t.conclusion === v) || /^À la demande .+, Tripode Architecture (s'est rendu sur place|a procédé|a réalisé) /.test(v);
+const CHAMPS_MODELE_ = [["[client]", "Client"], ["[adresse]", "Adresse"], ["[date]", "Date du relevé"]];
+
+// Modèles personnalisés par l'agence : copie locale (hors ligne) et table « modeles_rapport » du serveur
+const CLE_MODELES_ = "tripode-modeles-rapport";
+const lireModelesLocaux_ = () => { try { return JSON.parse(localStorage.getItem(CLE_MODELES_) || "{}") || {}; } catch { return {}; } };
+let MODELES_PERSO_ = lireModelesLocaux_();
+const ecouteursModeles_ = new Set();
+function majModelesLocaux_(m) {
+  MODELES_PERSO_ = m;
+  try { localStorage.setItem(CLE_MODELES_, JSON.stringify(m)); } catch { /* stockage indisponible */ }
+  ecouteursModeles_.forEach((f) => f());
+}
+function useModelesRapport_() {
+  const [, setN] = useState(0);
+  useEffect(() => { const f = () => setN((n) => n + 1); ecouteursModeles_.add(f); return () => { ecouteursModeles_.delete(f); }; }, []);
+  return MODELES_PERSO_;
+}
+// Modèle en vigueur pour un type : version de l'agence, sinon le texte d'origine
+function modeleBrut_(type) {
+  const d = TYPES_RAPPORT_.find((x) => x.id === type); if (!d) return null;
+  const p = MODELES_PERSO_[type];
+  return p && !p.reinit ? { titre: p.titre ?? d.titre, intro: p.intro ?? d.intro, conclusion: p.conclusion ?? d.conclusion } : { titre: d.titre, intro: d.intro, conclusion: d.conclusion };
+}
+// Envoie les modifications faites hors ligne, puis reprend les modèles du serveur
+let synchroModelesEnCours_ = null;
+export function synchroModeles_() {
+  if (synchroModelesEnCours_) return synchroModelesEnCours_;
+  synchroModelesEnCours_ = (async () => {
+    const avant = MODELES_PERSO_, loc = { ...avant };
+    for (const [type, m] of Object.entries(loc)) {
+      if (!m.attente) continue;
+      if (m.reinit) { await api.supprimerModele(type); delete loc[type]; } else { await api.enregistrerModele(type, m); loc[type] = { ...m, attente: false }; }
+    }
+    const l = await api.listerModeles();
+    const res = {};
+    Object.entries(MODELES_PERSO_).forEach(([t, m]) => { if (m !== avant[t]) res[t] = m; }); // modifié pendant la synchro
+    Object.entries(loc).forEach(([t, m]) => { if (m.attente && !res[t]) res[t] = m; }); // envoi en échec
+    l.forEach((r) => { if (!res[r.type]) res[r.type] = { titre: r.titre, intro: r.intro, conclusion: r.conclusion, attente: false }; });
+    majModelesLocaux_(res);
+  })().catch(() => { /* hors ligne : la copie locale sert */ }).finally(() => { synchroModelesEnCours_ = null; });
+  return synchroModelesEnCours_;
+}
+async function enregistrerModeles_(modifs) {
+  const loc = { ...MODELES_PERSO_ };
+  Object.entries(modifs).forEach(([t, m]) => { loc[t] = m === null ? { reinit: true, attente: true } : { ...m, attente: true }; });
+  majModelesLocaux_(loc);
+  await synchroModeles_();
+  return !Object.values(MODELES_PERSO_).some((m) => m.attente);
+}
+
+// Remplit un modèle avec les données du rapport
+function remplirModele_(tpl, m = {}) {
+  const rue = (m.adresse || "").trim(), ville = (m.ville || "").trim(), client = (m.client || "").trim();
+  const adr = [rue, [m.codePostal, m.ville].filter((x) => (x || "").trim()).join(" ")].filter(Boolean).join(", ");
+  const d = m.dateReleve ? new Date(`${m.dateReleve}T12:00:00`) : new Date();
+  let t = String(tpl || "");
+  // client absent : « de [client] » → « du maître d'ouvrage »
+  t = client ? t.split("[client]").join(client) : t.replace(/\bde \[client\]/g, "du maître d'ouvrage").split("[client]").join("le maître d'ouvrage");
+  // rue absente : « au [adresse] » → « à Vaucresson », « du [adresse] » → « du site, à Vaucresson »
+  if (!rue) t = t.replace(/\bau \[adresse\]/g, ville ? `à ${ville}` : "").replace(/\bdu \[adresse\]/g, ville ? `du site, à ${ville}` : "du site");
+  t = t.split("[adresse]").join(adr || ville).split("[date]").join(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }));
+  return t.replace(/[ \t]+/g, " ").replace(/ ([,.])/g, "$1").replace(/,\s*,/g, ",").trim();
+}
+const titresModeles_ = () => ["Rapport photographique", ...TYPES_RAPPORT_.flatMap((t) => [t.titre, modeleBrut_(t.id).titre])];
 // Texte du modèle complété avec le client, l'adresse et la date du relevé
 function modeleRapport_(type, m = {}) {
-  const t = TYPES_RAPPORT_.find((x) => x.id === type); if (!t) return null;
-  const adr = [m.adresse, [m.codePostal, m.ville].filter(Boolean).join(" ")].filter((x) => (x || "").trim()).join(", ");
-  const d = m.dateReleve ? new Date(`${m.dateReleve}T12:00:00`) : new Date();
-  const ctx = {
-    demande: (m.client || "").trim() ? `À la demande de ${m.client.trim()}` : "À la demande du maître d'ouvrage",
-    date: `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
-    // rue connue : « au 24 rue… » ; ville seule : « à Vaucresson »
-    lieu: (m.adresse || "").trim() ? `au ${adr}` : (m.ville || "").trim() ? `à ${m.ville.trim()}` : "",
-    lieuDe: (m.adresse || "").trim() ? `du ${adr}` : (m.ville || "").trim() ? `du site, à ${m.ville.trim()}` : "du site",
-  };
-  return { titre: t.titre, intro: t.intro(ctx).replace(/\s+/g, " ").replace(" .", "."), conclusion: t.conclusion };
+  const b = modeleBrut_(type); if (!b) return null;
+  return { titre: b.titre, intro: remplirModele_(b.intro, m), conclusion: remplirModele_(b.conclusion, m) };
 }
+// Texte vide ou issu d'un modèle (remplaçable sans demander)
+const texteModele_ = (v, m = {}) => {
+  const x = (v || "").trim(); if (!x) return true;
+  if (/^À la demande .+, Tripode Architecture (s'est rendu sur place|a procédé|a réalisé) /.test(x)) return true;
+  return TYPES_RAPPORT_.some((t) => { const g = modeleRapport_(t.id, m); return t.conclusion === x || g.intro === x || g.conclusion === x; });
+};
 // Changement de type : titre, introduction et conclusion du modèle ; un texte rédigé n'est remplacé qu'après accord
 function changementsType_(type, actuel, mission) {
   const mod = modeleRapport_(type, mission);
   const ch = {};
-  if (TITRES_MODELES_.includes(actuel.titre || "")) ch.titre = mod ? mod.titre : "Rapport photographique";
-  const modeles = texteModele_(actuel.intro) && texteModele_(actuel.conclusion);
+  if (titresModeles_().includes(actuel.titre || "")) ch.titre = mod ? mod.titre : "Rapport photographique";
+  const modeles = texteModele_(actuel.intro, mission) && texteModele_(actuel.conclusion, mission);
   if (mod) { if (modeles || window.confirm(`Remplacer l'introduction et la conclusion par celles du modèle « ${type} » ?`)) { ch.intro = mod.intro; ch.conclusion = mod.conclusion; } }
-  else { if (texteModele_(actuel.intro)) ch.intro = ""; if (texteModele_(actuel.conclusion)) ch.conclusion = ""; }
+  else { if (texteModele_(actuel.intro, mission)) ch.intro = ""; if (texteModele_(actuel.conclusion, mission)) ch.conclusion = ""; }
   return ch;
 }
 // Sous-titre de couverture : la prestation, sauf si le titre la dit déjà (« Rapport de diagnostic » / Diagnostic)
@@ -2185,6 +2244,7 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
   useEffect(() => { Promise.all([chargerPdf(), chargerTripode()]).then(() => setLogosPrets(true)).catch(() => {}); }, []);
   const setO = (k, v) => { setOptions((p) => ({ ...p, [k]: v })); setModifie(true); };
   // Type de rapport : propose le titre, l'introduction et la conclusion du modèle (sans écraser un texte déjà rédigé)
+  const [modelesOuverts, setModelesOuverts] = useState(false);
   const choisirType = (type) => {
     setM_("typePrestation", type);
     const ch = changementsType_(type, options, meta);
@@ -3049,7 +3109,8 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
                     <Field label="Ville"><input value={meta.ville} onChange={(e) => setM_("ville", e.target.value)} /></Field>
                   </div>
                   <Field label="Date du relevé"><input type="date" value={meta.dateReleve} onChange={(e) => setM_("dateReleve", e.target.value)} /></Field>
-                  <Field label="Type de rapport"><ChoixTypeRapport value={meta.typePrestation} onChange={choisirType} /></Field>
+                  <Field label="Type de rapport"><ChoixTypeRapport value={meta.typePrestation} onChange={choisirType} />
+                    <button type="button" className="modeles-lien" onClick={() => setModelesOuverts(true)}>⚙ Modèles de texte…</button></Field>
                 </>
               </div>
               <div className="rpe-bloc">
@@ -3183,6 +3244,7 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
           );
         })()}
       </div>
+      {modelesOuverts && <EditeurModeles typeInitial={meta.typePrestation} mission={meta} onFermer={() => setModelesOuverts(false)} onAppliquer={(t) => { choisirType(t); setModelesOuverts(false); }} />}
       {apercuPdf && (
         <div className="rapport-apercu rpe-apercu">
           <div className="rpe-apercu-tete">
@@ -3678,6 +3740,61 @@ function ptGpsSurPlan_(plan, photo) {
   return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x: +x.toFixed(4), y: +y.toFixed(4), gps: true } : null;
 }
 
+// Modèles de texte par type de rapport : modifiables, enregistrés pour toute l'agence
+function EditeurModeles({ typeInitial, mission = null, onAppliquer = null, onFermer }) {
+  useModelesRapport_();
+  const types = TYPES_RAPPORT_.map((t) => t.id);
+  const [type, setType] = useState(types.includes(typeInitial) ? typeInitial : types[0]);
+  const [brouillons, setBrouillons] = useState(() => Object.fromEntries(types.map((t) => [t, modeleBrut_(t)])));
+  const [etat, setEtat] = useState("");
+  const focus = useRef({ champ: "intro", el: null });
+  const b = brouillons[type];
+  const origine = TYPES_RAPPORT_.find((t) => t.id === type);
+  const modifie = (t) => JSON.stringify(brouillons[t]) !== JSON.stringify(modeleBrut_(t));
+  const maj = (champ, val) => { setBrouillons((x) => ({ ...x, [type]: { ...x[type], [champ]: val } })); setEtat(""); };
+  // Insère [client], [adresse] ou [date] à l'endroit du curseur
+  const inserer = (jeton) => {
+    const { champ, el } = focus.current, txt = b[champ] || "";
+    const a = el && el.selectionStart != null ? el.selectionStart : txt.length, z = el && el.selectionEnd != null ? el.selectionEnd : txt.length;
+    maj(champ, txt.slice(0, a) + jeton + txt.slice(z));
+    setTimeout(() => { if (el) { el.focus(); el.setSelectionRange(a + jeton.length, a + jeton.length); } }, 0);
+  };
+  const enregistrer = async () => {
+    const modifs = {};
+    types.forEach((t) => { if (modifie(t)) { const x = brouillons[t], o = TYPES_RAPPORT_.find((y) => y.id === t); modifs[t] = x.titre === o.titre && x.intro === o.intro && x.conclusion === o.conclusion ? null : x; } });
+    if (!Object.keys(modifs).length) { setEtat("Aucune modification."); return; }
+    setEtat("Enregistrement…");
+    const ok = await enregistrerModeles_(modifs);
+    setEtat(ok ? "Enregistré pour toute l'agence." : "Enregistré sur cet appareil ; il sera partagé au retour du réseau.");
+  };
+  const champ = (cle, libelle, rows) => (
+    <label className="tr-champ">{libelle}
+      <textarea rows={rows} value={b[cle]} onFocus={(e) => { focus.current = { champ: cle, el: e.target }; }} onChange={(e) => maj(cle, e.target.value)} />
+    </label>
+  );
+  return (
+    <div className="tr-feuille modeles-feuille">
+      <div className="tr-feuille-tete"><strong>Modèles de texte</strong><button type="button" onClick={onFermer}>Fermer</button></div>
+      <p className="tr-gris">Textes proposés à chaque nouveau rapport selon son type. Ils sont partagés avec toute l'agence.</p>
+      <div className="type-rapport tr"><div className="type-rapport-choix" style={{ gridTemplateColumns: `repeat(${types.length}, 1fr)` }}>
+        {types.map((t) => <button key={t} type="button" className={t === type ? "actif" : ""} onClick={() => setType(t)}>{t}{modifie(t) ? " •" : ""}</button>)}
+      </div></div>
+      <label className="tr-champ">Titre<input value={b.titre} onChange={(e) => maj("titre", e.target.value)} /></label>
+      {champ("intro", "Introduction", 7)}
+      {champ("conclusion", "Conclusion", 5)}
+      <div className="modeles-jetons"><span className="tr-gris">Insérer :</span>{CHAMPS_MODELE_.map(([j, l]) => <button key={j} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => inserer(j)} title={`Remplacé par : ${l.toLowerCase()}`}>{j}</button>)}</div>
+      {mission && <div className="modeles-apercu"><span className="ia-titre">Aperçu avec ce rapport</span><p>{remplirModele_(b.intro, mission)}</p><p>{remplirModele_(b.conclusion, mission)}</p></div>}
+      <div className="modeles-actions">
+        <button type="button" className="tr-gros" onClick={enregistrer}><Check size={18} /> Enregistrer les modèles</button>
+        {onAppliquer && <button type="button" className="tr-gros tr-gros-clair" onClick={async () => { if (modifie(type)) await enregistrer(); onAppliquer(type); }}>Appliquer « {type} » à ce rapport</button>}
+        <button type="button" className="modeles-origine" disabled={b.titre === origine.titre && b.intro === origine.intro && b.conclusion === origine.conclusion}
+          onClick={() => { if (window.confirm(`Revenir aux textes d'origine pour « ${type} » ? (à enregistrer ensuite)`)) { setBrouillons((x) => ({ ...x, [type]: { titre: origine.titre, intro: origine.intro, conclusion: origine.conclusion } })); setEtat(""); } }}>Revenir aux textes d'origine</button>
+      </div>
+      {etat && <p className="modeles-etat">{etat}</p>}
+    </div>
+  );
+}
+
 // Terrain : type de rapport, titre, introduction et conclusion (depuis la page principale du rapport)
 function FeuilleTexteRapport({ rapport, onMaj, onFermer }) {
   const [v, setV] = useState({ titre: rapport.titre || "", intro: rapport.intro || "", conclusion: rapport.conclusion || "" });
@@ -3687,13 +3804,17 @@ function FeuilleTexteRapport({ rapport, onMaj, onFermer }) {
   useEffect(() => { const t = setTimeout(enregistrer, 700); return () => clearTimeout(t); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => enregistrer(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const ajouter = (k) => (t) => setV((x) => ({ ...x, [k]: x[k].trim() ? `${x[k].trim()} ${t}` : t.charAt(0).toUpperCase() + t.slice(1) }));
+  const [modeles, setModeles] = useState(false);
+  const choisir = (type) => {
+    const ch = changementsType_(type, { ...rapport, ...vRef.current }, rapport);
+    setV((x) => ({ ...x, ...ch })); onMaj({ typePrestation: type, ...vRef.current, ...ch });
+  };
+  if (modeles) return <EditeurModeles typeInitial={rapport.typePrestation} mission={rapport} onFermer={() => setModeles(false)} onAppliquer={(type) => { choisir(type); setModeles(false); }} />;
   return (
     <div className="tr-feuille tr-texte-rapport">
       <div className="tr-feuille-tete"><strong>Rapport</strong><button type="button" onClick={() => { enregistrer(); onFermer(); }}>OK</button></div>
-      <div className="tr-champ">Type de rapport<ChoixTypeRapport classe="tr" value={rapport.typePrestation || ""} onChange={(type) => {
-        const ch = changementsType_(type, { ...rapport, ...vRef.current }, rapport);
-        setV((x) => ({ ...x, ...ch })); onMaj({ typePrestation: type, ...vRef.current, ...ch });
-      }} /></div>
+      <div className="tr-champ"><span className="tr-champ-tete">Type de rapport <button type="button" className="modeles-lien" onClick={() => { enregistrer(); setModeles(true); }}>⚙ Modèles de texte</button></span>
+        <ChoixTypeRapport classe="tr" value={rapport.typePrestation || ""} onChange={choisir} /></div>
       <label className="tr-champ">Titre<input value={v.titre} onChange={(e) => setV((x) => ({ ...x, titre: e.target.value }))} /></label>
       <div className="tr-champ"><span className="tr-champ-tete">Introduction <BoutonDictee court onTexte={ajouter("intro")} /></span>
         <textarea rows={6} value={v.intro} onChange={(e) => setV((x) => ({ ...x, intro: e.target.value }))} placeholder="Contexte et objet de l'intervention" /></div>
@@ -4344,7 +4465,7 @@ function NouveauRapportTerrain({ onClose, onCree }) {
   return (
     <div className="tr-feuille">
       <div className="tr-feuille-tete"><strong>Nouveau rapport</strong><button type="button" onClick={onClose}>Annuler</button></div>
-      <div className="tr-champ">Type de rapport<ChoixTypeRapport classe="tr" value={type} onChange={(t) => { setType(t); const mod = modeleRapport_(t); if (mod && TITRES_MODELES_.includes(titre)) setTitre(mod.titre); else if (!mod && TYPES_RAPPORT_.some((x) => x.titre === titre)) setTitre("Rapport photographique"); }} /></div>
+      <div className="tr-champ">Type de rapport<ChoixTypeRapport classe="tr" value={type} onChange={(t) => { setType(t); const mod = modeleRapport_(t); if (mod && titresModeles_().includes(titre)) setTitre(mod.titre); else if (!mod && titresModeles_().slice(1).includes(titre)) setTitre("Rapport photographique"); }} /></div>
       <label className="tr-champ">Titre<input value={titre} onChange={(e) => setTitre(e.target.value)} /></label>
       <label className="tr-champ">N° d'affaire<input value={affaire} onChange={(e) => setAffaire(e.target.value)} placeholder="Ex : 23190" inputMode="numeric" /></label>
       <label className="tr-champ">Client<input value={client} onChange={(e) => setClient(e.target.value)} /></label>

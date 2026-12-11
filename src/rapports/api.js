@@ -102,3 +102,18 @@ export async function fetchIgnOrtho(bbox, width, height) {
   }
   throw new Error(echecs.join(" · "));
 }
+
+/* ---------- Modèles de texte des rapports (partagés dans l'agence) ---------- */
+export async function listerModeles() {
+  const { data, error } = await supabase.from("modeles_rapport").select("type, titre, intro, conclusion, updated_at");
+  if (error) throw error;
+  return data;
+}
+export async function enregistrerModele(type, m) {
+  const { error } = await supabase.from("modeles_rapport").upsert({ type, titre: m.titre, intro: m.intro, conclusion: m.conclusion, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+export async function supprimerModele(type) {
+  const { error } = await supabase.from("modeles_rapport").delete().eq("type", type);
+  if (error) throw error;
+}

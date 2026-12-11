@@ -1046,3 +1046,19 @@ button.rapport-coche { border: none; cursor: pointer; }
 .tr-champ-tete .tr-micro { padding: 4px 12px; font-size: 17px; }
 .tr-texte-rapport textarea { min-height: 120px; }
 
+
+/* Modèles de texte par type de rapport */
+.modeles-feuille { z-index: 60; }
+@media (min-width: 800px) { .modeles-feuille { left: 50%; right: auto; width: 720px; transform: translateX(-50%); box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); } }
+.modeles-feuille textarea { font-size: 15px; line-height: 1.4; }
+.modeles-jetons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.modeles-jetons button { border: 1px dashed #0656a2; background: #eef3fa; color: #0656a2; border-radius: 8px; padding: 6px 10px; font-size: 14px; font-family: ui-monospace, monospace; cursor: pointer; }
+.modeles-apercu { border: 1px solid #ddd8cc; background: #fff; border-radius: 10px; padding: 9px 11px; font-size: 13.5px; color: #1b2430; }
+.modeles-apercu p { margin: 6px 0 0; line-height: 1.4; }
+.modeles-apercu .ia-titre { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #0656a2; }
+.modeles-actions { display: flex; flex-direction: column; }
+.modeles-actions .tr-gros { margin: 4px 0; }
+.modeles-origine { align-self: center; border: 0; background: none; color: #6b7280; text-decoration: underline; font-size: 13.5px; padding: 8px; cursor: pointer; }
+.modeles-origine:disabled { opacity: .4; text-decoration: none; cursor: default; }
+.modeles-etat { margin: 0; text-align: center; font-size: 13.5px; color: #2c6a3a; font-weight: 600; }
+.modeles-lien { border: 0; background: none; color: #0656a2; font-size: 13px; font-weight: 600; padding: 2px 0; cursor: pointer; text-align: left; }
