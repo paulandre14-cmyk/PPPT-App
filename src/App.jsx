@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Camera, ClipboardList, FileText, LogOut, Monitor, Plus, Trash2, Loader2, RefreshCw } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import * as api from "./rapports/api";
-import { RapportPhotosModal, TerrainApp, chargerTripode } from "./rapports/Rapports.jsx";
+import { RapportPhotosModal, TerrainApp, chargerTripode, useRetour_ } from "./rapports/Rapports.jsx";
 
 const BASE = import.meta.env.BASE_URL;
 const estMobile = () => window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 820;
@@ -116,6 +116,8 @@ export default function App() {
   const [session, setSession] = useState(undefined);
   const [ecran, setEcranEtat] = useState(() => { try { return sessionStorage.getItem(CLE_ECRAN) || "accueil"; } catch { return "accueil"; } });
   const setEcran = (e) => { setEcranEtat(e); try { sessionStorage.setItem(CLE_ECRAN, e); } catch { /* ignore */ } };
+  // Bouton retour du téléphone dans un module : retour à l'accueil (et non sortie de l'appli)
+  useRetour_(!!session && ecran !== "accueil", () => setEcran("accueil"));
   useEffect(() => {
     chargerTripode().catch(() => {});
     supabase.auth.getSession().then(({ data }) => setSession(data.session));

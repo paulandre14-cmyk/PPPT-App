@@ -3134,9 +3134,17 @@ function activerBoussole_() {
   } catch { /* pas de boussole */ }
 }
 
+// Bouton « retour » du téléphone (Android) / geste retour (iPhone) : ferme l'écran ouvert par-dessus
+// (page photo, aperçu, rapport, module…) au lieu de quitter l'appli. Une entrée d'historique par écran ouvert.
 const retour_ = { pile: [], ignorer: 0 };
-
-function useRetour_(actif, fermer) {
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    if (retour_.ignorer > 0) { retour_.ignorer -= 1; return; }
+    const haut = retour_.pile.pop();
+    if (haut) haut.fermer();
+  });
+}
+export function useRetour_(actif, fermer) {
   const ref = useRef(fermer); ref.current = fermer;
   useEffect(() => {
     if (!actif) return undefined;
