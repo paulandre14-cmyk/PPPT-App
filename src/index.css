@@ -1026,3 +1026,5 @@ button.rapport-coche { border: none; cursor: pointer; }
 .tr-page-photo .tr-actions { gap: 6px; margin-top: 6px; }
 .tr-page-photo .tr-actions button { padding: 8px 6px; font-size: 13.5px; border-radius: 10px; }
 .tr-page-photo .fiche-deso-edit input { padding: 6px 9px; }
+.tr-loc-pied .tr-loc-ok { margin-left: auto; flex: 0 0 auto; background: #1b2430; color: #fff; border: 1px solid #1b2430; border-radius: 12px; padding: 12px 26px; font-size: 17px; font-weight: 700; }
+.tr-loc-pied .tr-loc-ok:disabled { opacity: .35; }

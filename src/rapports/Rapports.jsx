@@ -3688,6 +3688,7 @@ function LocalisationPlan({ plans, photo, numero, numeros, planInitial, onValide
       <div className="tr-loc-pied">
         {photo.loc && <button type="button" onClick={() => onValider(null)}>Retirer la localisation</button>}
         <span className="tr-gris">{pt?.gps ? "Position GPS proposée : touche le plan pour l'ajuster · " : ""}{vz.z > 1 ? "Glisser pour déplacer · pincer pour zoomer" : "Pincer pour zoomer"}</span>
+        <button type="button" className="tr-loc-ok" disabled={!pt} onClick={() => onValider({ planId, x: pt.x, y: pt.y })}>OK</button>
       </div>
     </div>
   );
