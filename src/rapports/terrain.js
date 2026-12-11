@@ -68,7 +68,7 @@ export async function ajouterPhoto(rapport, { blob, vignette, date, geo, cap, se
     id: nouvelId("p"), rapportId: rapport.localId, ordre, nom, taille: blob.size, cle: `${nom}|${blob.size}`,
     date: dt.toISOString(), geo: geo || null, cap: cap ?? null, sectionId: sectionId || "",
     legende: "", gravite: "", desordres: [], formes: [], actif: true, stockId: null,
-    ...(plan ? { estPlan: true, titrePlan: plan.titre || "", ratio: plan.ratio || 0.75, sectionId: plan.sectionId || "" } : {}),
+    ...(plan ? { estPlan: true, titrePlan: plan.titre || "", ratio: plan.ratio || 0.75, sectionId: plan.sectionId || "", ...(plan.bbox ? { bboxPlan: plan.bbox } : {}) } : {}),
   };
   const tx = d.transaction(["photos", "blobs"], "readwrite");
   tx.objectStore("photos").put(p);

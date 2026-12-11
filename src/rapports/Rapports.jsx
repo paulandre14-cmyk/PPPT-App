@@ -3499,11 +3499,119 @@ function ApercuTerrain({ rapport, photos, vignettes, localisations = [], imagesP
   );
 }
 
+// Géocodage d'une adresse (Géoplateforme IGN, puis Base Adresse Nationale en secours)
+async function geocoder_(q) {
+  const urls = [`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=1`, `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=1`];
+  let derniere = null;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const f = (await r.json()).features?.[0];
+      if (!f) return null;
+      const [lon, lat] = f.geometry.coordinates;
+      return { lat, lon, label: f.properties?.label || q };
+    } catch (e) { derniere = e; }
+  }
+  throw derniere || new Error("géocodage indisponible");
+}
+
+// Vue aérienne (orthophoto IGN) centrée sur l'adresse de la mission ou sur la position GPS, utilisée comme plan
+const LARGEURS_VUE_ = [40, 70, 120, 200, 350, 600]; // largeur couverte au sol (m)
+function VueAerienne({ adresse, gps, onValider, onFermer }) {
+  const [q, setQ] = useState(adresse || "");
+  const [centre, setCentre] = useState(null); // { lat, lon, label }
+  const [iL, setIL] = useState(2);
+  const [img, setImg] = useState(null); // { url, blob, bbox }
+  const [etat, setEtat] = useState("");
+  const [glisse, setGlisse] = useState(null);
+  const zone = useRef(null), geste = useRef(null), requete = useRef(0);
+  const W = 1600, H = 1200;
+  const chercher = async (texte) => {
+    if (!texte.trim()) return;
+    setEtat("Recherche de l'adresse…");
+    try { const r = await geocoder_(texte.trim()); if (!r) { setEtat("Adresse introuvable : précise-la, ou utilise ta position."); return; } setCentre(r); }
+    catch (e) { setEtat(`Recherche impossible (${e.message}). Vérifie le réseau, ou utilise ta position.`); }
+  };
+  const maPosition = () => {
+    if (gps && !gps.perdu) { setCentre({ lat: gps.lat, lon: gps.lon, label: "Ma position" }); return; }
+    if (!navigator.geolocation) { setEtat("Position indisponible sur cet appareil."); return; }
+    setEtat("Recherche de la position…");
+    navigator.geolocation.getCurrentPosition((p) => setCentre({ lat: p.coords.latitude, lon: p.coords.longitude, label: "Ma position" }),
+      () => setEtat("Position introuvable : autorise la localisation, ou saisis l'adresse."), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+  };
+  // Au départ : l'adresse de la mission, sinon la position
+  useEffect(() => { if (adresse && adresse.trim()) chercher(adresse); else maPosition(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!centre) return undefined;
+    const n = ++requete.current;
+    const [cx, cy] = toMerc(centre.lat, centre.lon);
+    const mw = LARGEURS_VUE_[iL] / Math.cos((centre.lat * Math.PI) / 180), mh = (mw * H) / W; // échelle de Mercator
+    const bbox = [cx - mw / 2, cy - mh / 2, cx + mw / 2, cy + mh / 2];
+    setEtat("Chargement de la vue aérienne…");
+    api.fetchIgnOrtho(bbox, W, H).then(async (blob) => {
+      // mention de la source, incrustée dans l'image
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const ctx = c.getContext("2d"); ctx.drawImage(bmp, 0, 0, W, H); bmp.close?.();
+      ctx.font = "bold 22px Helvetica, Arial, sans-serif"; const t = "Orthophoto © IGN"; const tw = ctx.measureText(t).width;
+      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(W - tw - 20, H - 36, tw + 20, 36); ctx.fillStyle = "#222"; ctx.fillText(t, W - tw - 10, H - 11);
+      const b2 = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+      if (n !== requete.current) return;
+      setImg((ancien) => { if (ancien) URL.revokeObjectURL(ancien.url); return { url: URL.createObjectURL(b2), blob: b2, bbox }; });
+      setEtat("");
+    }).catch((e) => { if (n === requete.current) setEtat(`Vue aérienne indisponible (${e.message}).`); });
+    return undefined;
+  }, [centre, iL]);
+  // Glisser la vue : recentre la photo aérienne
+  const bas = (e) => { if (e.target.closest("button")) return; e.currentTarget.setPointerCapture?.(e.pointerId); geste.current = { x: e.clientX, y: e.clientY }; };
+  const bouge = (e) => { const g = geste.current; if (g) setGlisse({ dx: e.clientX - g.x, dy: e.clientY - g.y }); };
+  const haut = (e) => {
+    const g = geste.current; geste.current = null; setGlisse(null);
+    if (!g || !centre || !zone.current) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.hypot(dx, dy) < 6) return;
+    const largeurPx = zone.current.getBoundingClientRect().width;
+    const mParPx = LARGEURS_VUE_[iL] / largeurPx; // mètres au sol par pixel affiché
+    const lat = centre.lat + (dy * mParPx) / 111320, lon = centre.lon - (dx * mParPx) / (111320 * Math.cos((centre.lat * Math.PI) / 180));
+    setCentre({ ...centre, lat, lon });
+  };
+  return (
+    <div className="tr-feuille tr-aerien">
+      <div className="tr-feuille-tete"><strong>Vue aérienne</strong><button type="button" onClick={onFermer}>Annuler</button></div>
+      <div className="tr-aerien-recherche">
+        <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") chercher(q); }} placeholder="Adresse" />
+        <button type="button" onClick={() => chercher(q)} disabled={!q.trim()}>Chercher</button>
+        <button type="button" onClick={maPosition} title="Centrer sur ma position">⌖ Ma position</button>
+      </div>
+      <div className="tr-aerien-vue" ref={zone} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={() => { geste.current = null; setGlisse(null); }}>
+        {img ? <img src={img.url} alt="" draggable={false} style={glisse ? { transform: `translate(${glisse.dx}px, ${glisse.dy}px)` } : {}} /> : <div className="tr-aerien-vide" />}
+        {etat && <span className="tr-aerien-etat">{etat.startsWith("Chargement") || etat.startsWith("Recherche") ? <Loader2 size={13} className="spin" /> : null} {etat}</span>}
+        <div className="tr-aerien-zoom">
+          <button type="button" onClick={() => setIL((i) => Math.min(LARGEURS_VUE_.length - 1, i + 1))} disabled={iL === LARGEURS_VUE_.length - 1}>−</button>
+          <span>≈ {LARGEURS_VUE_[iL]} m</span>
+          <button type="button" onClick={() => setIL((i) => Math.max(0, i - 1))} disabled={iL === 0}>+</button>
+        </div>
+      </div>
+      <p className="tr-gris">{centre ? `${centre.label} · glisse la vue pour la décaler, − / + pour l'élargir ou la resserrer.` : "Saisis l'adresse ou utilise ta position."}</p>
+      <button type="button" className="tr-gros" disabled={!img || !!glisse || etat.startsWith("Chargement")} onClick={() => onValider(img.blob, img.bbox)}><Check size={18} /> Utiliser comme plan</button>
+    </div>
+  );
+}
+
+// Point d'une photo géolocalisée sur un plan géoréférencé (vue aérienne), en fractions du plan
+function ptGpsSurPlan_(plan, photo) {
+  if (!plan?.bboxPlan || !photo?.geo || photo.geo.lat == null) return null;
+  const [minx, miny, maxx, maxy] = plan.bboxPlan, [mx, my] = toMerc(photo.geo.lat, photo.geo.lon);
+  const x = (mx - minx) / (maxx - minx), y = (maxy - my) / (maxy - miny);
+  return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x: +x.toFixed(4), y: +y.toFixed(4), gps: true } : null;
+}
+
 function LocalisationPlan({ plans, photo, numero, numeros, planInitial, onValider, onFermer, onAjouterPlan }) {
   const [planId, setPlanId] = useState(planInitial && plans.some((x) => x.id === planInitial) ? planInitial : plans[0]?.id);
   const plan = plans.find((x) => x.id === planId);
-  const [pt, setPt] = useState(photo.loc && photo.loc.planId === planId ? { x: photo.loc.x, y: photo.loc.y } : null);
-  useEffect(() => { setPt(photo.loc && photo.loc.planId === planId ? { x: photo.loc.x, y: photo.loc.y } : null); setVz({ z: 1, x: 0, y: 0 }); }, [planId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ptDepart = (id) => (photo.loc && photo.loc.planId === id ? { x: photo.loc.x, y: photo.loc.y } : ptGpsSurPlan_(plans.find((x) => x.id === id), photo));
+  const [pt, setPt] = useState(() => ptDepart(planId));
+  useEffect(() => { setPt(ptDepart(planId)); setVz({ z: 1, x: 0, y: 0 }); }, [planId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [vz, setVz] = useState({ z: 1, x: 0, y: 0 });
   const vzRef = useRef(vz); vzRef.current = vz;
   const zone = useRef(null), img = useRef(null);
@@ -3549,7 +3657,8 @@ function LocalisationPlan({ plans, photo, numero, numeros, planInitial, onValide
     <div className="tr-feuille tr-loc">
       <div className="tr-feuille-tete"><strong>Localiser la photo {numero}</strong><button type="button" onClick={onFermer}>Fermer</button></div>
       <p className="tr-gris">Aucun plan pour ce rapport. Photographiez le plan d'évacuation, un plan de niveau ou une façade, ou importez une image enregistrée sur le téléphone.</p>
-      <button type="button" className="tr-gros" onClick={() => onAjouterPlan(false)}><Camera size={18} /> Photographier un plan</button>
+      <button type="button" className="tr-gros" onClick={() => onAjouterPlan("aerien")}>🛰 Vue aérienne</button>
+      <button type="button" className="tr-gros tr-gros-clair" onClick={() => onAjouterPlan(false)}><Camera size={18} /> Photographier un plan</button>
       <button type="button" className="tr-gros tr-gros-clair" onClick={() => onAjouterPlan(true)}><ImageIcon size={18} /> Importer une image</button>
     </div>
   );
@@ -3573,7 +3682,7 @@ function LocalisationPlan({ plans, photo, numero, numeros, planInitial, onValide
       </div>
       <div className="tr-loc-pied">
         {photo.loc && <button type="button" onClick={() => onValider(null)}>Retirer la localisation</button>}
-        <span className="tr-gris">{vz.z > 1 ? "Glisser pour déplacer · pincer pour zoomer" : "Pincer pour zoomer"}</span>
+        <span className="tr-gris">{pt?.gps ? "Position GPS proposée : touche le plan pour l'ajuster · " : ""}{vz.z > 1 ? "Glisser pour déplacer · pincer pour zoomer" : "Pincer pour zoomer"}</span>
       </div>
     </div>
   );
@@ -3595,6 +3704,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
   const [selTerrain, setSelTerrain] = useState([]);
   const [surligne, setSurligne] = useState(null); // photo touchée une fois (un 2e toucher rapide l'ouvre)
   const [plansOuvert, setPlansOuvert] = useState(false); // feuille des plans de localisation
+  const [aerien, setAerien] = useState(false); // vue aérienne à prendre comme plan
   const [vueSec, setVueSec] = useState("__toutes"); // section affichée dans la grille
   const [localiser, setLocaliser] = useState(null); // id de la photo à placer sur un plan
   const [dernierPlan, setDernierPlan] = useState(null);
@@ -3728,7 +3838,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
   const plansL = photos.filter((p) => p.estPlan).map((p) => ({ ...p, url: vignettes[p.id]?.photo }));
   const photosOrd = courant ? ordonnerTerrain_(photosR, courant.sections) : photosR;
   // Plans de localisation : photographiés sur place ou importés
-  const recevoirPlan = async (liste) => {
+  const recevoirPlan = async (liste, { titre: titreDefaut = "", bbox = null } = {}) => {
     const fs = [...liste]; if (!fs.length) return;
     let dernier = null;
     for (const f0 of fs) {
@@ -3740,9 +3850,10 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
         const vignette = await reduirePhoto_(f, 420, 0.75);
         const bmp = await createImageBitmap(blob); const ratio = bmp.height / bmp.width; bmp.close?.();
         const n = photos.filter((x) => x.estPlan).length + 1;
-        const titre = (window.prompt("Nom du plan (niveau, façade…) — une section du même nom regroupera ses photos", n === 1 ? "Plan" : `Plan ${n}`) || `Plan ${n}`).trim();
+        const defaut = titreDefaut || (n === 1 ? "Plan" : `Plan ${n}`);
+        const titre = (window.prompt("Nom du plan (niveau, façade…) — une section du même nom regroupera ses photos", defaut) || defaut).trim();
         const sectionId = await sectionPourPlan(titre);
-        const pl = await terrain.ajouterPhoto(courantRef.current, { blob, vignette, date: new Date(), plan: { titre, ratio, sectionId } });
+        const pl = await terrain.ajouterPhoto(courantRef.current, { blob, vignette, date: new Date(), plan: { titre, ratio, sectionId, bbox } });
         setVignettes((v) => ({ ...v, [pl.id]: { vignette: URL.createObjectURL(vignette), photo: URL.createObjectURL(blob) } }));
         setPhotos((l) => [...l, pl]);
         dernier = pl;
@@ -3885,6 +3996,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
   useRetour_(!!fiche && !!courant, () => setFiche(null));
   useRetour_(modeSel && !!courant, () => { setModeSel(false); setSelTerrain([]); });
   useRetour_(plansOuvert && !!courant, () => setPlansOuvert(false));
+  useRetour_(aerien && !!courant, () => setAerien(false));
   useRetour_(!!localiser && !!courant, () => setLocaliser(null));
 
   /* ----- Liste des rapports ----- */
@@ -4039,7 +4151,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
         const nums = photosOrd.filter((x) => x.actif !== false).map((x, i) => ({ id: x.id, num: i + 1, loc: x.loc }));
         const numero = nums.find((x) => x.id === ph.id)?.num || "•";
         return <LocalisationPlan key={plansL.length} plans={plansL} photo={ph} numero={numero} numeros={nums} planInitial={ph.loc?.planId || dernierPlan}
-          onAjouterPlan={(fichier) => (fichier === null ? setPlansOuvert(true) : ajouterPlan(fichier))} onFermer={() => setLocaliser(null)}
+          onAjouterPlan={(fichier) => (fichier === null ? setPlansOuvert(true) : fichier === "aerien" ? setAerien(true) : ajouterPlan(fichier))} onFermer={() => setLocaliser(null)}
           onValider={async (loc) => {
             const pl = loc ? plansL.find((x) => x.id === loc.planId) : null;
             // photo localisée sur un plan : rangée dans la section de ce plan
@@ -4073,9 +4185,15 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
               <button type="button" onClick={() => supprimerPlan(pl)}><Trash2 size={15} /></button>
             </div>
           ))}
-          <button type="button" className="tr-gros" onClick={() => ajouterPlan(false)}><Camera size={18} /> Photographier un plan</button>
+          <button type="button" className="tr-gros" onClick={() => setAerien(true)}>🛰 Vue aérienne {[courant.adresse, courant.ville].some((x) => (x || "").trim()) ? "de l'adresse" : "de ma position"}</button>
+          <button type="button" className="tr-gros tr-gros-clair" onClick={() => ajouterPlan(false)}><Camera size={18} /> Photographier un plan</button>
           <button type="button" className="tr-gros tr-gros-clair" onClick={() => ajouterPlan(true)}><ImageIcon size={18} /> Importer une image</button>
         </div>
+      )}
+      {aerien && courant && (
+        <VueAerienne adresse={[courant.adresse, [courant.codePostal, courant.ville].filter(Boolean).join(" ")].filter((x) => (x || "").trim()).join(", ")} gps={gps}
+          onFermer={() => setAerien(false)}
+          onValider={async (blob, bbox) => { setAerien(false); await recevoirPlan([new File([blob], "vue-aerienne.jpg", { type: "image/jpeg" })], { titre: "Vue aérienne", bbox }); }} />
       )}
       <input ref={inputPlanPhoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { recevoirPlan(e.target.files); e.target.value = ""; }} />
       <input ref={inputPlanFichier} type="file" accept="image/*" multiple hidden onChange={(e) => { recevoirPlan(e.target.files); e.target.value = ""; }} />
