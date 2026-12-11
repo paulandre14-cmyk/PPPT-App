@@ -960,3 +960,10 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rpe-apercu-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .rpe-apercu-tete .reg-check-hint { flex: 1; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rapport-apercu.rpe-apercu iframe { flex: 1; height: auto; min-height: 0; }
+
+/* Annotation : aide sans outil, choix du désordre à placer */
+.annot-aide { margin: 0 0 4px !important; font-size: 12px; }
+.annot-deso { flex-wrap: wrap; gap: 5px; }
+.annot-deso-nouveau { display: flex; gap: 5px; align-items: center; flex: 1 1 100%; }
+.annot-deso-nouveau .annot-texte { flex: 1; min-width: 0; }
+.tr-page-photo .annot-deso .deso-chip { font-size: 13px; padding: 4px 9px 4px 3px; }

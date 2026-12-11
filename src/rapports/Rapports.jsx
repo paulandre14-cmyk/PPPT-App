@@ -126,9 +126,10 @@ function boiteTexteAnnotation_(ctx, f, w, h) {
   const tw = Math.max(...lignes.map((l) => ctx.measureText(l).width), fs * 0.5);
   ctx.restore();
   const bw = tw + pad * 2, bh = lignes.length * fs * 1.15 + pad * 1.2;
-  const ax = (f.type === "legende" ? f.x2 : f.x1) * w, ay = (f.type === "legende" ? f.y2 : f.y1) * h;
+  const fl = f.type === "legende" || f.type === "desordre";
+  const ax = (fl ? f.x2 : f.x1) * w, ay = (fl ? f.y2 : f.y1) * h;
   // l'étiquette reste entièrement dans la photo
-  const x = Math.max(0, Math.min(w - bw, f.type === "legende" ? ax - bw / 2 : ax - pad)), y = Math.max(0, Math.min(h - bh, ay - bh / 2));
+  const x = Math.max(0, Math.min(w - bw, fl ? ax - bw / 2 : ax - pad)), y = Math.max(0, Math.min(h - bh, ay - bh / 2));
   return { x, y, w: bw, h: bh, fs, pad, lignes };
 }
 
@@ -148,17 +149,19 @@ function dessinerAnnotations_(ctx, formes, w, h) {
     if (f.type === "rect") ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
     else if (f.type === "cercle") { ctx.beginPath(); ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.max(1, Math.abs(x2 - x1) / 2), Math.max(1, Math.abs(y2 - y1) / 2), 0, 0, 2 * Math.PI); ctx.stroke(); }
     else if (f.type === "fleche") teteFleche_(ctx, x1, y1, x2, y2, ep * 5);
-    else if ((f.type === "texte" || f.type === "legende") && f.texte) {
+    else if ((f.type === "texte" || f.type === "legende" || f.type === "desordre") && f.texte) {
       const b = boiteTexteAnnotation_(ctx, f, w, h);
-      if (f.type === "legende") {
+      const deso = f.type === "desordre";
+      if (deso) { ctx.beginPath(); ctx.arc(x1, y1, ep * 1.6, 0, 2 * Math.PI); ctx.fill(); }
+      if (f.type === "legende" || deso) {
         // flèche du bord de l'étiquette vers le point visé (x1, y1)
         const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = x1 - cx, dy = y1 - cy;
         const k = Math.min(Math.abs(dx) > 0 ? (b.w / 2) / Math.abs(dx) : Infinity, Math.abs(dy) > 0 ? (b.h / 2) / Math.abs(dy) : Infinity, 1);
         if (k < 1) teteFleche_(ctx, cx + dx * k, cy + dy * k, x1, y1, ep * 5);
       }
       ctx.shadowBlur = 0; ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(b.x, b.y, b.w, b.h);
-      if (f.type === "legende") { ctx.strokeStyle = f.couleur; ctx.lineWidth = Math.max(1, ep * 0.5); ctx.strokeRect(b.x, b.y, b.w, b.h); }
-      ctx.font = `bold ${b.fs}px Helvetica, Arial, sans-serif`; ctx.textBaseline = "middle"; ctx.fillStyle = f.couleur;
+      if (f.type === "legende" || deso) { ctx.strokeStyle = f.couleur; ctx.lineWidth = Math.max(1, ep * (deso ? 0.8 : 0.5)); ctx.strokeRect(b.x, b.y, b.w, b.h); }
+      ctx.font = `bold ${b.fs}px Helvetica, Arial, sans-serif`; ctx.textBaseline = "middle"; ctx.fillStyle = deso ? "#fff" : f.couleur;
       b.lignes.forEach((l, i) => ctx.fillText(l, b.x + b.pad, b.y + b.pad * 0.6 + b.fs * 1.15 * (i + 0.5)));
     }
     ctx.restore();
@@ -179,7 +182,33 @@ function distanceAnnotation_(ctx, f, w, h, x, y) {
   }
   const b = boiteTexteAnnotation_(ctx, f, w, h);
   const dansBoite = x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h ? 0 : Infinity;
-  return f.type === "legende" ? Math.min(dansBoite, seg(b.x + b.w / 2, b.y + b.h / 2, x1, y1)) : dansBoite;
+  return f.type === "legende" || f.type === "desordre" ? Math.min(dansBoite, seg(b.x + b.w / 2, b.y + b.h / 2, x1, y1)) : dansBoite;
+}
+
+// Désordre placé sur la photo : étiquette « D1 Fissure » à jour (code, intitulé, couleur de gravité)
+function resoudreDesordresFormes_(formes, desordres, codes, garder = false) {
+  if (!formes || !formes.some((f) => f.type === "desordre")) return formes || [];
+  if (!desordres) return formes;
+  const parId = new Map(desordres.map((d) => [d.id, d]));
+  return formes.flatMap((f) => {
+    if (f.type !== "desordre") return [f];
+    const d = parId.get(f.desordreId);
+    if (!d) return garder ? [{ ...f, texte: "Désordre supprimé", couleur: "#888" }] : [];
+    const g = graviteInfo_(d.gravite);
+    return [{ ...f, texte: [codes && codes.get(d.id), d.titre].filter(Boolean).join(" ") || "Désordre", couleur: g ? g.css : f.couleur }];
+  });
+}
+
+// Désordres rattachés à la photo après une annotation : un désordre placé est rattaché ;
+// retirer un repère qui avait créé le rattachement le retire aussi
+function liensDesordresApres_(desordresPhoto, anciennes, nouvelles) {
+  const ids = new Set(desordresPhoto || []);
+  const apres = new Set((nouvelles || []).filter((f) => f.type === "desordre").map((f) => f.desordreId));
+  (anciennes || []).filter((f) => f.type === "desordre" && f.lie && !apres.has(f.desordreId)).forEach((f) => ids.delete(f.desordreId));
+  apres.forEach((id) => ids.add(id));
+  const res = [...ids];
+  const avant = desordresPhoto || [];
+  return res.length === avant.length && res.every((id) => avant.includes(id)) ? null : res;
 }
 
 async function chargerImage_(src) {
@@ -868,9 +897,11 @@ function buildRapportPhotosPdf({ mission, photos, options, infos, sections = [],
   return pdf;
 }
 
-function PhotoAnnotee({ url, formes, recadrage = null, maxPx = 900, style }) {
+function PhotoAnnotee({ url, formes: formesBrutes, recadrage = null, maxPx = 900, style, desordres = null, codes = null }) {
   const ref = useRef(null);
   const cleRec = recadrage ? [recadrage.x, recadrage.y, recadrage.w, recadrage.h].join(",") : "";
+  const formes = resoudreDesordresFormes_(formesBrutes, desordres, codes);
+  const cleFormes = JSON.stringify(formes || []);
   useEffect(() => {
     let annule = false;
     if (!url) return undefined;
@@ -881,7 +912,7 @@ function PhotoAnnotee({ url, formes, recadrage = null, maxPx = 900, style }) {
       c.getContext("2d").drawImage(src, 0, 0);
     }).catch(() => {});
     return () => { annule = true; };
-  }, [url, formes, cleRec, maxPx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [url, cleFormes, cleRec, maxPx]); // eslint-disable-line react-hooks/exhaustive-deps
   return <canvas ref={ref} style={style} />;
 }
 
@@ -984,7 +1015,7 @@ function RecadrageModal({ url, titre, recadrage, onSave, onClose }) {
   );
 }
 
-function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, compact = false, paletteRepliee = false } = {}) {
+function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, compact = false, paletteRepliee = false, desordres = null, codes = null, nouveauDesordre = null } = {}) {
   const [paletteOuverte, setPaletteOuverte] = useState(false);
   const [dimsImg, setDimsImg] = useState(null); // { w, h } naturelles
   const ref = useRef(null);
@@ -994,13 +1025,17 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
   const historique = useRef([]);
   const [encours, setEncours] = useState(null);
   const [sel, setSel] = useState(null); // index de l'annotation sélectionnée
-  const [outil, setOutil] = useState("fleche");
+  const [outil, setOutil] = useState(null); // aucun outil : toucher la photo ne trace rien
+  const [desoActif, setDesoActif] = useState(null); // désordre à placer
+  const [nouveauTitre, setNouveauTitre] = useState("");
   const [couleur, setCouleur] = useState(COULEURS_ANNOTATION[0]);
   const [texte, setTexte] = useState("");
   const [pret, setPret] = useState(false);
   const [commit, setCommit] = useState(0); // modification terminée (fin de tracé / déplacement)
   const action = useRef(null); // { mode: "dessin" | "deplacer" | "p1" | "p2", depart, origine }
   const setFormes = (fn, memoriser = true) => setFormesEtat((prev) => { if (memoriser) historique.current.push(prev); return typeof fn === "function" ? fn(prev) : fn; });
+  const resoudre = (l) => resoudreDesordresFormes_(l, desordres, codes, true);
+  const cleDeso = JSON.stringify((desordres || []).map((d) => [d.id, d.titre, d.gravite, codes && codes.get(d.id)]));
   useEffect(() => {
     chargerImage_(photo.url).then((img) => {
       imgRef.current = img;
@@ -1015,25 +1050,25 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
     if (!pret || !c || !img) return;
     const ctx = c.getContext("2d");
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    dessinerAnnotations_(ctx, encours ? [...formes, encours] : formes, c.width, c.height);
+    dessinerAnnotations_(ctx, resoudre(encours ? [...formes, encours] : formes), c.width, c.height);
     // Sélection : contour pointillé et poignées (non reproduits dans le PDF)
-    const f = sel != null ? formes[sel] : null;
+    const f = sel != null ? resoudre(formes)[sel] : null;
     if (f) {
       const w = c.width, h = c.height, ep = epaisseurAnnotation_(w, h), r = ep * 2.2;
       ctx.save(); ctx.setLineDash([ep * 2, ep * 1.5]); ctx.strokeStyle = "#d89b3a"; ctx.lineWidth = Math.max(1, ep * 0.5);
       let bx, by, bw, bh;
-      if (f.type === "texte" || f.type === "legende") { const b = boiteTexteAnnotation_(ctx, f, w, h); bx = b.x; by = b.y; bw = b.w; bh = b.h; }
+      if (f.type === "texte" || f.type === "legende" || f.type === "desordre") { const b = boiteTexteAnnotation_(ctx, f, w, h); bx = b.x; by = b.y; bw = b.w; bh = b.h; }
       else { bx = Math.min(f.x1, f.x2) * w; by = Math.min(f.y1, f.y2) * h; bw = Math.abs(f.x2 - f.x1) * w; bh = Math.abs(f.y2 - f.y1) * h; }
       ctx.strokeRect(bx - ep, by - ep, bw + ep * 2, bh + ep * 2);
       ctx.setLineDash([]); ctx.fillStyle = "#fff"; ctx.strokeStyle = "#d89b3a"; ctx.lineWidth = Math.max(1, ep * 0.6);
       poignees(f).forEach(([x, y]) => { ctx.beginPath(); ctx.rect(x * w - r, y * h - r, r * 2, r * 2); ctx.fill(); ctx.stroke(); });
       ctx.restore();
     }
-  }, [pret, formes, encours, sel]);
+  }, [pret, formes, encours, sel, cleDeso]); // eslint-disable-line react-hooks/exhaustive-deps
   // Poignées d'ajustement : extrémités (flèche, cercle, cadre), point visé (texte fléché)
   function poignees(f) {
     if (f.type === "texte") return [];
-    if (f.type === "legende") return [[f.x1, f.y1]];
+    if (f.type === "legende" || f.type === "desordre") return [[f.x1, f.y1]];
     return [[f.x1, f.y1], [f.x2, f.y2]];
   }
   const selection = sel != null ? formes[sel] : null;
@@ -1048,7 +1083,8 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
       const p = poignees(selection);
       for (let i = 0; i < p.length; i += 1) if (Math.hypot((p[i][0] - x) * w, (p[i][1] - y) * h) < tol * 1.3) return { index: sel, mode: i === 0 ? "p1" : "p2" };
     }
-    for (let i = formes.length - 1; i >= 0; i -= 1) if (distanceAnnotation_(ctx, formes[i], w, h, x * w, y * h) < tol) return { index: i, mode: "deplacer" };
+    const aff = resoudre(formes);
+    for (let i = aff.length - 1; i >= 0; i -= 1) if (distanceAnnotation_(ctx, aff[i], w, h, x * w, y * h) < tol) return { index: i, mode: "deplacer" };
     return null;
   };
   const debut = (e) => {
@@ -1060,7 +1096,15 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
       action.current = { mode: t.mode, index: t.index, depart: [x, y], origine: formes[t.index], memorise: false };
       return;
     }
-    setSel(null);
+    // Toucher hors annotation : désélectionne seulement ; sans outil choisi, rien n'est tracé
+    if (sel != null || !outil) { setSel(null); action.current = null; return; }
+    if (outil === "desordre") {
+      const d = desordres && desordres.find((x) => x.id === desoActif);
+      if (!d) { action.current = null; return; }
+      action.current = { mode: "dessin" };
+      setEncours({ type: "desordre", desordreId: d.id, lie: !(photo.desordres || []).includes(d.id), texte: d.titre || "Désordre", x1: x, y1: y, x2: x, y2: y, couleur });
+      return;
+    }
     if (outil === "texte") {
       const f = { type: "texte", x1: x, y1: y, x2: x, y2: y, couleur, texte: texte.trim() || "Texte" };
       setFormes((p) => [...p, f]); setSel(formes.length);
@@ -1087,6 +1131,13 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
     const a = action.current; action.current = null;
     setCommit((n) => n + 1);
     if (!a || a.mode !== "dessin" || !encours) return;
+    if (encours.type === "desordre") {
+      // simple toucher : l'étiquette se place à côté du point touché
+      let f = encours;
+      if (Math.hypot(f.x2 - f.x1, f.y2 - f.y1) <= 0.03) f = { ...f, x2: Math.max(0.08, Math.min(0.92, f.x1 + (f.x1 < 0.6 ? 0.14 : -0.14))), y2: f.y1 > 0.2 ? f.y1 - 0.13 : f.y1 + 0.13 };
+      setFormes((l) => [...l, f]); setSel(formes.length); setOutil(null); setEncours(null);
+      return;
+    }
     if (Math.hypot(encours.x2 - encours.x1, encours.y2 - encours.y1) > 0.01) {
       setFormes((f) => [...f, encours]);
       if (encours.type === "legende") { setSel(formes.length); setTimeout(() => { texteRef.current?.focus(); texteRef.current?.select(); }, 0); }
@@ -1112,9 +1163,38 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
   });
-  const OUTILS = [["fleche", "↗ Flèche"], ["cercle", "◯ Cercle"], ["rect", "▭ Cadre"], ["texte", "T Texte"], ["legende", "T↗ Texte fléché"]];
+  const OUTILS = [...(desordres ? [["desordre", "⚠ Désordre"]] : []), ["fleche", "↗ Flèche"], ["cercle", "◯ Cercle"], ["rect", "▭ Cadre"], ["texte", "T Texte"], ["legende", "T↗ Texte fléché"]];
   const avecTexte = (selection && (selection.type === "texte" || selection.type === "legende")) || (!selection && (outil === "texte" || outil === "legende"));
-  const NOMS = { fleche: "Flèche", cercle: "Cercle", rect: "Cadre", texte: "Texte", legende: "Texte fléché" };
+  const NOMS = { fleche: "Flèche", cercle: "Cercle", rect: "Cadre", texte: "Texte", legende: "Texte fléché", desordre: "Désordre" };
+  // Choix de l'outil : toucher l'outil actif le désactive
+  const choisirOutil = (id) => {
+    setSel(null);
+    if (outil === id && !selection) { setOutil(null); return; }
+    setOutil(id);
+    if (id === "desordre" && desordres && !desordres.some((d) => d.id === desoActif)) {
+      // d'abord un désordre de la photo pas encore placé, sinon le premier
+      const places = new Set(formes.filter((f) => f.type === "desordre").map((f) => f.desordreId));
+      const lies = desordres.filter((d) => (photo.desordres || []).includes(d.id));
+      setDesoActif((lies.find((d) => !places.has(d.id)) || lies[0] || desordres[0] || {}).id || null);
+    }
+  };
+  const creerDesordre = async () => {
+    const t = nouveauTitre.trim();
+    if (!t || !nouveauDesordre) return;
+    const id = await nouveauDesordre(t);
+    setNouveauTitre("");
+    if (id) { setDesoActif(id); setOutil("desordre"); }
+  };
+  const puceDeso = (d, actif, onClick) => { const g = graviteInfo_(d.gravite); return (
+    <button key={d.id} type="button" className={"deso-chip" + (actif ? " actif" : "")} style={{ borderColor: g ? g.css : "#bbb" }} onClick={onClick}>
+      <b style={{ background: g ? g.css : "#143c6e" }}>{(codes && codes.get(d.id)) || "D?"}</b>{(d.titre || "Sans titre").slice(0, 24)}
+    </button>
+  ); };
+  const champNouveau = nouveauDesordre ? <span className="annot-deso-nouveau">
+    <input className="annot-texte" list="annot-deso-sugg" value={nouveauTitre} onChange={(e) => setNouveauTitre(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); creerDesordre(); } }} placeholder="Nouveau désordre (ex. Fissure)" />
+    <button type="button" className="btn-ghost btn-small" disabled={!nouveauTitre.trim()} onClick={creerDesordre}><Plus size={13} /> Créer</button>
+    <datalist id="annot-deso-sugg">{DESORDRES_COURANTS.map((t) => <option key={t} value={t} />)}</datalist>
+  </span> : null;
   // Signale les modifications terminées (pas pendant un glisser)
   const premier = useRef(true);
   useEffect(() => {
@@ -1127,10 +1207,10 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
   const pastilles = paletteRepliee && !paletteOuverte
     ? <button type="button" className="annot-couleur actif" style={{ background: couleurActive }} onClick={() => setPaletteOuverte(true)} title="Changer de couleur" />
     : COULEURS_ANNOTATION.map((c) => <button key={c} type="button" className={"annot-couleur" + (couleurActive === c ? " actif" : "")} style={{ background: c }} onClick={() => { choisirCouleur(c); setPaletteOuverte(false); }} title={selection ? "Couleur de l'annotation sélectionnée" : "Couleur"} />);
-  const OUTILS_COURTS = { fleche: "↗", cercle: "◯", rect: "▭", texte: "T", legende: "T↗" };
+  const OUTILS_COURTS = { desordre: "⚠ D", fleche: "↗", cercle: "◯", rect: "▭", texte: "T", legende: "T↗" };
   const barre = (
     <div className={"annot-barre" + (compact ? " annot-barre-compacte" : "")}>
-      {OUTILS.map(([id, lib]) => <button key={id} type="button" className={"btn-small " + (outil === id && !selection ? "btn-primary" : "btn-ghost")} onClick={() => { setOutil(id); setSel(null); }} title={lib}>{compact ? OUTILS_COURTS[id] : lib}</button>)}
+      {OUTILS.map(([id, lib]) => <button key={id} type="button" className={"btn-small " + (outil === id && !selection ? "btn-primary" : "btn-ghost")} onClick={() => choisirOutil(id)} title={lib}>{compact ? OUTILS_COURTS[id] : lib}</button>)}
       <span className="annot-sep" />
       {pastilles}
       <span className="annot-sep" />
@@ -1138,10 +1218,25 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
       {!compact && <button type="button" className="btn-ghost btn-small" disabled={!formes.length} onClick={() => { setFormes([]); setSel(null); }}><Trash2 size={13} /> Tout effacer</button>}
     </div>
   );
-  const barre2 = compact && !selection && !avecTexte ? null : (
+  const choixDeso = !selection && outil === "desordre";
+  const barre2 = compact && !selection && !avecTexte && !choixDeso ? <p className="reg-check-hint annot-aide">{outil ? "Touche la photo pour tracer." : "Choisis un outil, puis touche la photo. Touche une annotation pour la déplacer ou la supprimer."}</p> : choixDeso ? (
+    <div className="annot-barre annot-barre-2 annot-deso">
+      {desordres.length ? <>
+        <span className="reg-check-hint" style={{ margin: 0 }}>Désordre à placer :</span>
+        {desordres.map((d) => puceDeso(d, d.id === desoActif, () => setDesoActif(d.id)))}
+        <span className="reg-check-hint" style={{ margin: 0, flexBasis: "100%" }}>{desoActif ? "Touche l'endroit du désordre sur la photo (ou glisse jusqu'à l'emplacement de l'étiquette)." : "Choisis le désordre à placer."}</span>
+      </> : <span className="reg-check-hint" style={{ margin: 0 }}>Aucun désordre dans ce rapport : crée-le ci-dessous.</span>}
+      {champNouveau}
+    </div>
+  ) : (
     <div className={"annot-barre annot-barre-2" + (selection ? " annot-sel" : "")}>
       {selection ? <>
         <strong>{NOMS[selection.type]} sélectionné{selection.type === "legende" || selection.type === "fleche" ? "e" : ""}</strong>
+        {selection.type === "desordre" && desordres && <>
+          {desordres.map((d) => puceDeso(d, d.id === selection.desordreId, () => modifierSel({ desordreId: d.id, lie: !(photo.desordres || []).includes(d.id) })))}
+          <span>Taille</span>
+          <input type="range" min={60} max={200} step={10} value={Math.round((selection.taille || 1) * 100)} onChange={(e) => modifierSel({ taille: Number(e.target.value) / 100 })} />
+        </>}
         {(selection.type === "texte" || selection.type === "legende") && <>
           <input ref={texteRef} className="annot-texte" value={texte} onChange={(e) => saisirTexte(e.target.value)} placeholder="Texte" />
           <span>Taille</span>
@@ -1152,22 +1247,22 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
       </> : avecTexte ? <>
         <input ref={texteRef} className="annot-texte" value={texte} onChange={(e) => saisirTexte(e.target.value)} placeholder="Texte à placer (modifiable ensuite)" />
         <span className="reg-check-hint" style={{ margin: 0 }}>{outil === "legende" ? "Appuie sur le désordre et glisse jusqu'à l'endroit du texte." : "Clique sur la photo pour placer le texte."}</span>
-      </> : <span className="reg-check-hint" style={{ margin: 0 }}>Glisse sur la photo pour tracer. Clique sur une annotation existante pour la modifier, la déplacer ou la supprimer.</span>}
+      </> : <span className="reg-check-hint" style={{ margin: 0 }}>{outil ? "Glisse sur la photo pour tracer. " : "Choisis un outil, puis glisse sur la photo. "}Clique sur une annotation existante pour la modifier, la déplacer ou la supprimer.</span>}
     </div>
   );
-  const canvasEl = (style = {}) => <canvas ref={ref} onPointerDown={debut} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin} style={{ cursor: outil === "texte" && !selection ? "text" : "crosshair", ...style }} />;
+  const canvasEl = (style = {}) => <canvas ref={ref} onPointerDown={debut} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin} style={{ cursor: !outil ? "default" : outil === "texte" && !selection ? "text" : "crosshair", ...style }} />;
   const zone = (classe) => (
     <div className={classe}>
-      <canvas ref={ref} onPointerDown={debut} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin} style={{ cursor: outil === "texte" && !selection ? "text" : "crosshair" }} />
+      <canvas ref={ref} onPointerDown={debut} onPointerMove={bouge} onPointerUp={fin} onPointerCancel={fin} style={{ cursor: !outil ? "default" : outil === "texte" && !selection ? "text" : "crosshair" }} />
       {!pret && <p className="reg-check-hint"><Loader2 size={12} className="spin" /> Chargement…</p>}
     </div>
   );
   return { formes, barre, barre2, zone, canvasEl, dims: dimsImg, pret, annulerTrace };
 }
 
-function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = false, finRecad, demarrerRecad, compact = false, paletteRepliee = false }) {
+function AnnotateurInline({ photo, onCommit, selRef, entete, apres, modeRecad = false, finRecad, demarrerRecad, compact = false, paletteRepliee = false, desordres = null, codes = null, nouveauDesordre = null }) {
   const zoomRef = useRef(null);
-  const a = useAnnotateur_(photo, { onCommit, selRef, maxPx: 3000, compact, paletteRepliee });
+  const a = useAnnotateur_(photo, { onCommit, selRef, maxPx: 3000, compact, paletteRepliee, desordres, codes, nouveauDesordre });
   const rc = useRecadrage_(photo.recadrage, a.dims);
   const boite = useRef(null);
   const [taille, setTaille] = useState(null); // taille affichée de la photo à 100 % (px)
@@ -1583,7 +1678,7 @@ function VuePagesRapport({ fichiers, minis = {}, imagesPlans = {}, majDesordre =
           onClick={(e) => cliquer(e, f.id)} onDoubleClick={() => setAnnoter(f.id)} title="Clic : sélectionner · double-clic : ouvrir (légende, annotations, recadrage…) · glisser : déplacer">
           {!mini(f) ? <span className="rapport-conv">{f.conversion === "erreur" ? "HEIC illisible" : f.url ? <Loader2 size={14} className="spin" /> : "Conversion HEIC…"}</span>
             : f.formes?.length || f.recadrage
-              ? <PhotoAnnotee url={mini(f)} formes={f.formes} recadrage={f.recadrage} style={{ maxWidth: "100%", maxHeight: "100%", outline: g ? `2px solid ${g.css}` : "none" }} />
+              ? <PhotoAnnotee url={mini(f)} formes={f.formes} desordres={desordres} codes={mep.codes} recadrage={f.recadrage} style={{ maxWidth: "100%", maxHeight: "100%", outline: g ? `2px solid ${g.css}` : "none" }} />
               : <img src={mini(f)} alt="" draggable={false} loading="lazy" decoding="async" style={{ outline: g ? `2px solid ${g.css}` : "none" }} />}
           <span className="rp-outils">
             <button type="button" title="Annoter" onClick={(e) => { e.stopPropagation(); setAnnoter(f.id); }}><Pencil size={12} /></button>
@@ -2456,7 +2551,7 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
       const f = retenues[i];
       setEtat(`Préparation des photos ${i + 1} / ${retenues.length}…`);
       try {
-        const p = await preparerPhotoRapport_(f.affichage || f.file, apercu ? 900 : Number(options.qualite), f.formes, f.recadrage);
+        const p = await preparerPhotoRapport_(f.affichage || f.file, apercu ? 900 : Number(options.qualite), resoudreDesordresFormes_(f.formes, desordres, codesDeso), f.recadrage);
         photos.push({ ...p, id: f.id, cle: f.cle, num: photos.length + 1, date: datePhoto(f), legende: (f.legende || "").trim(), gravite: f.gravite, sectionId: f.sectionId, exif: f.exif, format: f.format || "vignette", desordres: f.desordres || [] });
       } catch (e) { console.warn(e); }
     }
@@ -2478,7 +2573,7 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
     // Photo de couverture et photos de repérage (pleine qualité, sans annotations pour le repérage)
     let couverture = null;
     const fCouv = options.couverture ? fichiers.find((f) => f.cle === options.couverture) : null;
-    if (fCouv) { setEtat("Photo de couverture…"); try { couverture = await preparerPhotoRapport_(fCouv.affichage || fCouv.file, apercu ? 1200 : 2200, fCouv.formes, fCouv.recadrage); } catch (e) { console.warn(e); } }
+    if (fCouv) { setEtat("Photo de couverture…"); try { couverture = await preparerPhotoRapport_(fCouv.affichage || fCouv.file, apercu ? 1200 : 2200, resoudreDesordresFormes_(fCouv.formes, desordres, codesDeso), fCouv.recadrage); } catch (e) { console.warn(e); } }
     const reps = [];
     for (const r of reperages) {
       const f = fichiers.find((x) => x.cle === r.photoCle);
@@ -3014,7 +3109,8 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
                 <div className="rpe-photo-outils">{entete}{apres}</div>
               </> : <AnnotateurInline key={unique.id} photo={unique} selRef={annotSelRef} entete={entete} apres={apres}
                 modeRecad={modeRecad} demarrerRecad={() => setModeRecad(true)} finRecad={(rec) => { if (rec !== undefined) { const id = unique.id; majFichiers((prev) => prev.map((x) => (x.id === id ? { ...x, recadrage: rec } : x))); } setModeRecad(false); }}
-                onCommit={(formes) => { const id = unique.id; majFichiers((prev) => prev.map((x) => (x.id === id ? { ...x, formes } : x))); }} />}
+                desordres={desordresTries} codes={codesDeso} nouveauDesordre={(t) => creerDesordre(t, false)}
+                onCommit={(formes) => { const id = unique.id; majFichiers((prev) => prev.map((x) => { if (x.id !== id) return x; const l = liensDesordresApres_(x.desordres, x.formes, formes); return l ? { ...x, formes, desordres: l } : { ...x, formes }; })); }} />}
             </div>
           );
         })()}
@@ -3183,7 +3279,7 @@ function BoutonDictee({ onTexte }) {
   return <button type="button" className={"tr-micro" + (actif ? " actif" : "")} onClick={basculer} title="Dicter la légende">{actif ? "● écoute…" : "🎤 Dicter"}</button>;
 }
 
-function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer, onNav, onNouveauDesordre, onSupprimer, onPhotoSuivante, rapide = false, onLocaliser, titrePlanLoc = "", onMajDesordre }) {
+function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer, onNav, onNouveauDesordre, onCreerDesordre, onSupprimer, onPhotoSuivante, rapide = false, onLocaliser, titrePlanLoc = "", onMajDesordre }) {
   const [legende, setLegende] = useState(p.legende || "");
   const [modeRecad, setModeRecad] = useState(false);
   const selRef = useRef(false);
@@ -3276,7 +3372,8 @@ function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer,
     <div className={"tr-page-photo" + (rapide ? " rapide" : "")}>
       {!url ? <div className="rpe-photo-centre"><div className="rapport-conv">…</div></div> : (
         <AnnotateurInline key={p.id} photo={{ ...p, url, formes: p.formes || [] }} selRef={selRef} entete={entete} apres={apres} compact={rapide} paletteRepliee
-          onCommit={(formes) => onMaj({ formes })}
+          desordres={rapport.desordres} codes={codes} nouveauDesordre={async (t) => (await onCreerDesordre(t))?.id}
+          onCommit={(formes) => { const l = liensDesordresApres_(pRef.current.desordres, pRef.current.formes, formes); onMaj(l ? { formes, desordres: l } : { formes }); }}
           modeRecad={modeRecad} demarrerRecad={() => setModeRecad(true)}
           finRecad={(rec) => { if (rec !== undefined) onMaj({ recadrage: rec }); setModeRecad(false); }} />
       )}
@@ -3718,7 +3815,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
         const p = aMettre[i];
         setTraitement(`PDF : photo ${i + 1} / ${aMettre.length}…`);
         const b = await terrain.lireBlob(p.id);
-        const im = await preparerPhotoRapport_(new File([b.blob], p.nom, { type: "image/jpeg" }), 1400, p.formes, p.recadrage || null);
+        const im = await preparerPhotoRapport_(new File([b.blob], p.nom, { type: "image/jpeg" }), 1400, resoudreDesordresFormes_(p.formes, courant.desordres, codesDeso), p.recadrage || null);
         liste.push({ ...im, id: p.id, cle: p.cle, num: i + 1, date: new Date(p.date), legende: (p.legende || "").trim(), gravite: p.gravite, sectionId: p.sectionId, format: p.format || "vignette", desordres: p.desordres, exif: p.geo ? { lat: p.geo.lat, lon: p.geo.lon, yaw: p.cap } : {} });
       }
       let plan = null;
@@ -3876,7 +3973,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
                 dernierToucher.current = { id: p.id, t: now }; setSurligne(p.id);
               }} style={g ? { outline: `3px solid ${g.css}` } : {}}>
               {!vignettes[p.id] ? <span className="rapport-conv">…</span>
-                : p.formes?.length || p.recadrage ? <PhotoAnnotee url={vignettes[p.id].vignette} formes={p.formes} recadrage={p.recadrage} maxPx={420} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                : p.formes?.length || p.recadrage ? <PhotoAnnotee url={vignettes[p.id].vignette} formes={p.formes} desordres={courant.desordres} codes={codesDeso} maxPx={420} recadrage={p.recadrage} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 : <img src={vignettes[p.id].vignette} alt="" />}
               <b>{n}</b>
               {modeSel && <span className={"tr-coche-sel" + (selTerrain.includes(p.id) ? " on" : "")}>{selTerrain.includes(p.id) ? "✓" : ""}</span>}
@@ -3929,7 +4026,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
         <PagePhotoTerrain p={photoFiche} rapide={ficheRapide} onMajDesordre={(id, ch) => majCourant({ desordres: courantRef.current.desordres.map((x) => (x.id === id ? { ...x, ...ch } : x)) })} onLocaliser={() => setLocaliser(photoFiche.id)} titrePlanLoc={plansL.find((x) => x.id === photoFiche.loc?.planId)?.titrePlan || ""} num={photosOrd.indexOf(photoFiche) + 1} total={photosOrd.length} url={vignettes[photoFiche.id]?.photo} rapport={courant} codes={codesDeso}
           onMaj={(champs) => majPhoto(photoFiche, champs)} onFermer={() => setFiche(null)}
           onNav={(d) => { const i = photosOrd.indexOf(photoFiche) + d; if (photosOrd[i]) setFiche(photosOrd[i].id); }}
-          onNouveauDesordre={(t) => creerDesordre(t, photoFiche)} onPhotoSuivante={() => prendre(false)}
+          onNouveauDesordre={(t) => creerDesordre(t, photoFiche)} onCreerDesordre={(t) => creerDesordre(t, null)} onPhotoSuivante={() => prendre(false)}
           onSupprimer={async () => { if (!window.confirm("Supprimer cette photo ?")) return; await terrain.supprimerPhoto(photoFiche); setFiche(null); setPhotos((l) => l.filter((x) => x.id !== photoFiche.id)); setCourant(await terrain.lireRapport(courant.localId)); syncBientot(); }} />
       )}
       {annoter && (() => {
