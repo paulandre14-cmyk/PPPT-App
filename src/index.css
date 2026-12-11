@@ -1028,3 +1028,11 @@ button.rapport-coche { border: none; cursor: pointer; }
 .tr-page-photo .fiche-deso-edit input { padding: 6px 9px; }
 .tr-loc-pied .tr-loc-ok { margin-left: auto; flex: 0 0 auto; background: #1b2430; color: #fff; border: 1px solid #1b2430; border-radius: 12px; padding: 12px 26px; font-size: 17px; font-weight: 700; }
 .tr-loc-pied .tr-loc-ok:disabled { opacity: .35; }
+
+/* Type de rapport : Constat / Expertise / Diagnostic / Autre */
+.type-rapport { display: flex; flex-direction: column; gap: 6px; }
+.type-rapport-choix { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.type-rapport-choix button { border: 1.5px solid #cfcabd; background: #fff; border-radius: 8px; padding: 6px 4px; font-size: 12.5px; font-weight: 600; color: #1b2430; cursor: pointer; }
+.type-rapport-choix button.actif { background: #0656a2; border-color: #0656a2; color: #fff; }
+.type-rapport input { width: 100%; box-sizing: border-box; }
+.type-rapport.tr .type-rapport-choix button { padding: 10px 4px; font-size: 14.5px; border-radius: 10px; }

@@ -56,6 +56,62 @@ const GRAVITES_PHOTO = [
 
 const graviteInfo_ = (id) => GRAVITES_PHOTO.find((g) => g.id === id) || null;
 
+// Types de rapport : titre, introduction et conclusion proposés (modifiables ensuite)
+const TYPES_RAPPORT_ = [
+  { id: "Constat", titre: "Rapport de constat",
+    intro: (m) => `${m.demande}, Tripode Architecture s'est rendu sur place ${m.date} ${m.lieu} afin de constater l'état des lieux. Le présent rapport décrit les observations faites lors de la visite, illustrées par des photographies. Il ne comporte ni recherche des causes ni préconisation de travaux.`,
+    conclusion: "Les constatations ci-dessus reflètent l'état observé le jour de la visite, depuis les zones accessibles, sans sondage ni démontage." },
+  { id: "Expertise", titre: "Rapport d'expertise",
+    intro: (m) => `${m.demande}, Tripode Architecture a procédé ${m.date} à l'examen technique ${m.lieuDe}. Le présent rapport présente les désordres relevés, l'analyse de leurs causes probables et les préconisations de reprise.`,
+    conclusion: "Les causes probables et les travaux de reprise sont précisés pour chaque désordre. Ces conclusions reposent sur un examen visuel des parties accessibles, sans sondage destructif ; des investigations complémentaires pourront être nécessaires pour les confirmer." },
+  { id: "Diagnostic", titre: "Rapport de diagnostic",
+    intro: (m) => `${m.demande}, Tripode Architecture a réalisé ${m.date} le diagnostic ${m.lieuDe}. Le présent rapport décrit l'état des ouvrages observés, les désordres relevés classés par gravité et les préconisations de travaux, hiérarchisées par priorité.`,
+    conclusion: "Les désordres de gravité urgente sont à traiter sans délai ; les autres travaux peuvent être programmés selon les priorités indiquées. Ce diagnostic repose sur un examen visuel des parties accessibles, sans sondage destructif." },
+];
+const TITRES_MODELES_ = ["Rapport photographique", ...TYPES_RAPPORT_.map((t) => t.titre)];
+// Texte vide ou issu d'un modèle (remplaçable sans demander)
+const texteModele_ = (v) => !(v || "").trim() || TYPES_RAPPORT_.some((t) => t.conclusion === v) || /^À la demande .+, Tripode Architecture (s'est rendu sur place|a procédé|a réalisé) /.test(v);
+// Texte du modèle complété avec le client, l'adresse et la date du relevé
+function modeleRapport_(type, m = {}) {
+  const t = TYPES_RAPPORT_.find((x) => x.id === type); if (!t) return null;
+  const adr = [m.adresse, [m.codePostal, m.ville].filter(Boolean).join(" ")].filter((x) => (x || "").trim()).join(", ");
+  const d = m.dateReleve ? new Date(`${m.dateReleve}T12:00:00`) : new Date();
+  const ctx = {
+    demande: (m.client || "").trim() ? `À la demande de ${m.client.trim()}` : "À la demande du maître d'ouvrage",
+    date: `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
+    lieu: adr ? `au ${adr}` : "", lieuDe: adr ? `du ${adr}` : "du site",
+  };
+  return { titre: t.titre, intro: t.intro(ctx).replace(/\s+/g, " ").replace(" .", "."), conclusion: t.conclusion };
+}
+// Changement de type : titre, introduction et conclusion du modèle ; un texte rédigé n'est remplacé qu'après accord
+function changementsType_(type, actuel, mission) {
+  const mod = modeleRapport_(type, mission);
+  const ch = {};
+  if (TITRES_MODELES_.includes(actuel.titre || "")) ch.titre = mod ? mod.titre : "Rapport photographique";
+  const modeles = texteModele_(actuel.intro) && texteModele_(actuel.conclusion);
+  if (mod) { if (modeles || window.confirm(`Remplacer l'introduction et la conclusion par celles du modèle « ${type} » ?`)) { ch.intro = mod.intro; ch.conclusion = mod.conclusion; } }
+  else { if (texteModele_(actuel.intro)) ch.intro = ""; if (texteModele_(actuel.conclusion)) ch.conclusion = ""; }
+  return ch;
+}
+// Sous-titre de couverture : la prestation, sauf si le titre la dit déjà (« Rapport de diagnostic » / Diagnostic)
+const sansAccents_ = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const prestationAffichee_ = (mission, titre) => { const p = (mission?.typePrestation || "").trim(); return p && !sansAccents_(titre).includes(sansAccents_(p)) ? p : ""; };
+// Choix du type de rapport : Constat, Expertise, Diagnostic, ou Autre (texte libre)
+function ChoixTypeRapport({ value, onChange, classe = "" }) {
+  const standard = TYPES_RAPPORT_.some((t) => t.id === value);
+  const [autre, setAutre] = useState(!!value && !standard);
+  const ref = useRef(null);
+  return (
+    <div className={"type-rapport " + classe}>
+      <div className="type-rapport-choix">
+        {TYPES_RAPPORT_.map((t) => <button key={t.id} type="button" className={value === t.id && !autre ? "actif" : ""} onClick={() => { setAutre(false); onChange(t.id); }}>{t.id}</button>)}
+        <button type="button" className={autre ? "actif" : ""} onClick={() => { setAutre(true); if (standard) onChange(""); setTimeout(() => ref.current?.focus(), 0); }}>Autre</button>
+      </div>
+      {autre && <input ref={ref} value={standard ? "" : value} onChange={(e) => onChange(e.target.value)} placeholder="Type de rapport (ex. État des lieux avant travaux)" />}
+    </div>
+  );
+}
+
 const SECTIONS_SUGGEREES = ["Vues générales", "Toiture", "Façade sur rue", "Façade sur cour", "Pignon", "Cheminées", "Zinguerie / gouttières", "Détails et désordres"];
 
 const COULEURS_ANNOTATION = ["#e53935", "#fdd835", "#ffffff", "#1e88e5"];
@@ -485,7 +541,7 @@ function planifierRapport_({ photos, sections = [], options, mission, desordres 
   // Page 1 : page de garde ou en-tête
   nouvelle();
   if (couverture) { ajout({ type: "couverture" }, 297); nouvelle(); }
-  else ajout({ type: "entete" }, 40 + 6 + (mission.typePrestation ? 4 : 0) + 3 + hFiche_(options) + 6);
+  else ajout({ type: "entete" }, 40 + 6 + (prestationAffichee_(mission, options.titre) ? 4 : 0) + 3 + hFiche_(options) + 6);
   if (options.intro && options.intro.trim()) texte(options.intro, "intro");
   else if (edition) { ajout({ type: "texteVide", cle: "intro" }, 8); y += 2; }
   // Synthèse : décompte par gravité et points les plus graves
@@ -736,7 +792,7 @@ function buildRapportPhotosPdf({ mission, photos, options, infos, sections = [],
       pdf.setFont(PDF_FONT, "bold"); pdf.setFontSize(24); pdf.setTextColor(...BLACK);
       const lt = pdf.splitTextToSize(titreRapport.toUpperCase(), W);
       pdf.text(lt, mX, y); y += lt.length * 9;
-      if (mission.typePrestation) { pdf.setFont(PDF_FONT, "normal"); pdf.setFontSize(13); pdf.setTextColor(80, 80, 80); pdf.text(mission.typePrestation, mX, y); y += 6; }
+      if (prestationAffichee_(mission, titreRapport)) { pdf.setFont(PDF_FONT, "normal"); pdf.setFontSize(13); pdf.setTextColor(80, 80, 80); pdf.text(prestationAffichee_(mission, titreRapport), mX, y); y += 6; }
       pdf.setFont(PDF_FONT, "normal"); pdf.setFontSize(11); pdf.setTextColor(80, 80, 80);
       pdf.text([mission.code, infos.adresse].filter(Boolean).join(" — "), mX, y + 1); pdf.setTextColor(...BLACK);
       const yPhoto = Math.max(y + 7, 78), hPhoto = 268 - hFiche_(options) - 8 - yPhoto;
@@ -749,7 +805,7 @@ function buildRapportPhotosPdf({ mission, photos, options, infos, sections = [],
       if (logoClient) pdf.addImage(logoClient.data, "PNG", right - 50, 12, 50, 50 * logoClient.ratio);
       let y = 40;
       pdf.setFont(PDF_FONT, "bold"); pdf.setFontSize(17); pdf.setTextColor(...BLACK); pdf.text(titreRapport.toUpperCase(), mX, y); y += 6;
-      if (mission.typePrestation) { pdf.setFont(PDF_FONT, "normal"); pdf.setFontSize(10.5); pdf.setTextColor(80, 80, 80); pdf.text(mission.typePrestation, mX, y); pdf.setTextColor(...BLACK); y += 4; }
+      if (prestationAffichee_(mission, titreRapport)) { pdf.setFont(PDF_FONT, "normal"); pdf.setFontSize(10.5); pdf.setTextColor(80, 80, 80); pdf.text(prestationAffichee_(mission, titreRapport), mX, y); pdf.setTextColor(...BLACK); y += 4; }
       ficheMission(y + 3);
       return;
     }
@@ -1818,14 +1874,14 @@ function VuePagesRapport({ fichiers, minis = {}, imagesPlans = {}, majDesordre =
   const pageUne = (b) => {
     if (b.type === "couverture") {
       const lt = mesure.lignes((options.titre || "Rapport photographique").toUpperCase(), 180, 24, true);
-      const yt = 52 + lt.length * 9 + (mission.typePrestation ? 6 : 0);
+      const yt = 52 + lt.length * 9 + (prestationAffichee_(mission, options.titre) ? 6 : 0);
       const yPhoto = Math.max(yt + 7, 78), hPhoto = 268 - hFiche_(options) - 8 - yPhoto;
       return (
         <div key="cv" style={{ position: "absolute", inset: 0 }}>
           {ch.logo && <img src={logoSrc(ch.logo)} alt="" style={{ position: "absolute", left: mm(15), top: mm(ch.yCouv), width: mm(ch.wCouv) }} />}
           {logoCl && <img src={logoSrc(logoCl)} alt="" style={{ position: "absolute", right: mm(15), top: mm(16), width: mm(55) }} />}
           <textarea className="rp-titre-rapport rp-titre-couv" rows={lt.length} value={options.titre} onChange={(e) => setO("titre", e.target.value)} style={{ position: "absolute", left: mm(15), width: mm(180), top: mm(52 - 8), fontSize: pt(24), lineHeight: mm(9) }} />
-          <div style={{ position: "absolute", left: mm(15), top: mm(52 + lt.length * 9 - 4.5), fontSize: pt(13), color: "#555" }}>{mission.typePrestation}</div>
+          <div style={{ position: "absolute", left: mm(15), top: mm(52 + lt.length * 9 - 4.5), fontSize: pt(13), color: "#555" }}>{prestationAffichee_(mission, options.titre)}</div>
           <div style={{ position: "absolute", left: mm(15), top: mm(yt - 2.5), fontSize: pt(11), color: "#555" }}>{[mission.code, infos.adresse].filter(Boolean).join(" — ")}</div>
           <div className="rp-couv-photo" style={{ position: "absolute", left: mm(15), width: mm(180), top: mm(yPhoto), height: mm(hPhoto) }} onClick={(e) => cliquer(e, couverture.id)} title="Photo de couverture (clic : fiche de la photo)">
             <img src={mini(couverture) || couverture.url} alt="" />
@@ -1841,7 +1897,7 @@ function VuePagesRapport({ fichiers, minis = {}, imagesPlans = {}, majDesordre =
           {logoCl && <img src={logoSrc(logoCl)} alt="" style={{ width: mm(50), marginTop: mm(4) }} />}
         </div>
         <input className="rp-titre-rapport" value={options.titre} onChange={(e) => setO("titre", e.target.value)} style={{ fontSize: pt(17) }} />
-        {mission.typePrestation && <div style={{ fontSize: pt(10.5), color: "#555", height: mm(4) }}>{mission.typePrestation}</div>}
+        {prestationAffichee_(mission, options.titre) && <div style={{ fontSize: pt(10.5), color: "#555", height: mm(4) }}>{prestationAffichee_(mission, options.titre)}</div>}
         <div style={{ marginTop: mm(3) }}>{ficheMission()}</div>
       </div>
     );
@@ -2126,6 +2182,12 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
   const [pdfPret, setLogosPrets] = useState(false);
   useEffect(() => { Promise.all([chargerPdf(), chargerTripode()]).then(() => setLogosPrets(true)).catch(() => {}); }, []);
   const setO = (k, v) => { setOptions((p) => ({ ...p, [k]: v })); setModifie(true); };
+  // Type de rapport : propose le titre, l'introduction et la conclusion du modèle (sans écraser un texte déjà rédigé)
+  const choisirType = (type) => {
+    setM_("typePrestation", type);
+    const ch = changementsType_(type, options, meta);
+    if (Object.keys(ch).length) { setOptions((p) => ({ ...p, ...ch })); setModifie(true); }
+  };
   const cheminPhoto = (f) => f.chemin || f.file.webkitRelativePath || f.file.name;
   // Les photos restent regroupées par section (ordre des sections, puis « sans section ») ; ordre conservé à l'intérieur
   const regrouper = (liste, secs = sections) => {
@@ -2985,7 +3047,7 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
                     <Field label="Ville"><input value={meta.ville} onChange={(e) => setM_("ville", e.target.value)} /></Field>
                   </div>
                   <Field label="Date du relevé"><input type="date" value={meta.dateReleve} onChange={(e) => setM_("dateReleve", e.target.value)} /></Field>
-                  <Field label="Prestation"><input value={meta.typePrestation} onChange={(e) => setM_("typePrestation", e.target.value)} placeholder="Ex : Diagnostic de façade" /></Field>
+                  <Field label="Type de rapport"><ChoixTypeRapport value={meta.typePrestation} onChange={choisirType} /></Field>
                 </>
               </div>
               <div className="rpe-bloc">
@@ -3484,6 +3546,9 @@ function ApercuTerrain({ rapport, photos, vignettes, localisations = [], imagesP
         <div className="tr-feuille">
           <div className="tr-feuille-tete"><strong>Réglages du rapport</strong><button type="button" onClick={() => setReglages(false)}>OK</button></div>
           <label className="tr-champ">Mise en page<select value={options.charte || "tripode"} onChange={(e) => setO("charte", e.target.value)}>{CHARTES_RAPPORT_.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <div className="tr-champ">Type de rapport<ChoixTypeRapport classe="tr" value={rapport.typePrestation || ""} onChange={(type) => {
+            majRapport({ typePrestation: type, ...changementsType_(type, rapport, rapport) });
+          }} /></div>
           <label className="tr-champ">Titre<input value={rapport.titre || ""} onChange={(e) => majRapport({ titre: e.target.value })} /></label>
           <label className="tr-champ">Photos par page<select value={options.parPage} onChange={(e) => setO("parPage", Number(e.target.value))}><option value={6}>6 (plus grandes)</option><option value={8}>8</option></select></label>
           <label className="tr-champ">Photos sans légende<select value={options.legende} onChange={(e) => setO("legende", e.target.value)}><option value="numero">Numéro seul</option><option value="nom">Numéro + nom</option><option value="aucune">Rien</option></select></label>
@@ -4227,17 +4292,20 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
 
 function NouveauRapportTerrain({ onClose, onCree }) {
   const [titre, setTitre] = useState("Rapport photographique");
+  const [type, setType] = useState("");
   const [affaire, setAffaire] = useState("");
   const [client, setClient] = useState(""), [adresse, setAdresse] = useState(""), [ville, setVille] = useState(""), [cp, setCp] = useState("");
   const [busy, setBusy] = useState(false);
   const creer = async () => {
     setBusy(true);
-    const r = await terrain.creerRapport({ titre, affaire: affaire.trim(), client, adresse, codePostal: cp, ville });
+    const mod = modeleRapport_(type, { client, adresse, codePostal: cp, ville });
+    const r = await terrain.creerRapport({ titre, affaire: affaire.trim(), client, adresse, codePostal: cp, ville, typePrestation: type.trim(), intro: mod?.intro || "", conclusion: mod?.conclusion || "" });
     onCree(r);
   };
   return (
     <div className="tr-feuille">
       <div className="tr-feuille-tete"><strong>Nouveau rapport</strong><button type="button" onClick={onClose}>Annuler</button></div>
+      <div className="tr-champ">Type de rapport<ChoixTypeRapport classe="tr" value={type} onChange={(t) => { setType(t); const mod = modeleRapport_(t); if (mod && TITRES_MODELES_.includes(titre)) setTitre(mod.titre); else if (!mod && TYPES_RAPPORT_.some((x) => x.titre === titre)) setTitre("Rapport photographique"); }} /></div>
       <label className="tr-champ">Titre<input value={titre} onChange={(e) => setTitre(e.target.value)} /></label>
       <label className="tr-champ">N° d'affaire<input value={affaire} onChange={(e) => setAffaire(e.target.value)} placeholder="Ex : 23190" inputMode="numeric" /></label>
       <label className="tr-champ">Client<input value={client} onChange={(e) => setClient(e.target.value)} /></label>

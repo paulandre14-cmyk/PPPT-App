@@ -31,7 +31,7 @@ export async function creerRapport(meta) {
     localId: nouvelId("t"), serverId: null, titre: meta.titre || "Rapport photographique",
     affaire: meta.affaire || "",
     client: meta.client || "", adresse: meta.adresse || "", codePostal: meta.codePostal || "", ville: meta.ville || "",
-    typePrestation: meta.typePrestation || "", dateReleve: meta.dateReleve || new Date().toISOString().slice(0, 10),
+    typePrestation: meta.typePrestation || "", intro: meta.intro || "", conclusion: meta.conclusion || "", dateReleve: meta.dateReleve || new Date().toISOString().slice(0, 10),
     sections: [], desordres: [], termine: false, dirty: true, majLe: new Date().toISOString(), syncLe: null, erreur: "",
   };
   await (await db()).put("rapports", r);
