@@ -1,0 +1,33 @@
+/* Habillage de l'appli Tripode (accueil, connexion, liste des rapports) */
+:root { --tp-bleu: #0656a2; --tp-orange: #b67f57; }
+body { background: #F4F4F5; color: #17140F; }
+.tp-connexion { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.tp-carte-connexion { background: #fff; border: 1px solid #E4E4E7; border-radius: 14px; padding: 28px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+.tp-carte-connexion h2 { margin: 6px 0 0; font-size: 18px; }
+.tp-carte-connexion p { margin: 0; font-size: 13px; color: #52525B; }
+.tp-carte-connexion input { padding: 11px 12px; border: 1px solid #D4D4D8; border-radius: 9px; font-size: 16px; }
+.tp-logo-connexion { width: 170px; }
+.tp-etat { font-weight: 600; color: var(--tp-bleu) !important; }
+.tp-tete { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #E4E4E7; flex-wrap: wrap; }
+.tp-tete img { height: 34px; }
+.tp-tete h1 { font-size: 17px; margin: 0 8px 0 0; color: var(--tp-bleu); }
+.tp-user { flex: 1; font-size: 12.5px; color: #52525B; text-align: right; }
+.tp-lien-logo { border: 0; background: none; padding: 0; cursor: pointer; }
+.tp-accueil { min-height: 100vh; display: flex; flex-direction: column; }
+.tp-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding: 24px 18px; max-width: 900px; width: 100%; margin: 0 auto; }
+.tp-module { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 22px; background: #fff; border: 1px solid #E4E4E7; border-radius: 14px; color: inherit; text-decoration: none; cursor: pointer; font: inherit; border-left: 5px solid var(--tp-bleu); }
+.tp-module:hover { box-shadow: 0 4px 16px rgba(6, 86, 162, .12); }
+.tp-module svg { color: var(--tp-bleu); }
+.tp-module strong { font-size: 18px; }
+.tp-module span { font-size: 13px; color: #52525B; }
+.tp-version { margin: auto auto 14px; font-size: 11px; color: #A1A1AA; }
+.tp-bureau { min-height: 100vh; }
+.tp-recherche { flex: 1; min-width: 180px; padding: 8px 10px; border: 1px solid #D4D4D8; border-radius: 8px; font-size: 13.5px; }
+.tp-table { width: calc(100% - 36px); margin: 16px 18px; border-collapse: collapse; background: #fff; border: 1px solid #E4E4E7; border-radius: 10px; font-size: 13px; }
+.tp-table th { text-align: left; padding: 9px 10px; background: #F4F7FB; color: var(--tp-bleu); font-size: 12px; border-bottom: 1px solid #E4E4E7; }
+.tp-table td { padding: 9px 10px; border-bottom: 1px solid #F0F0F2; }
+.tp-table tbody tr { cursor: pointer; }
+.tp-table tbody tr:hover { background: #F7FAFD; }
+.tp-vide { padding: 40px; text-align: center; color: #71717A; }
+.tp-erreur { margin: 14px 18px; color: #991B1B; }
+.btn-primary { background: var(--tp-bleu); }
