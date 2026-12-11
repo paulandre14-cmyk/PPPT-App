@@ -5,6 +5,7 @@ import { openDB } from "idb";
 import { supabase } from "../lib/supabase";
 import * as api from "./api";
 import * as terrain from "./terrain";
+import * as ia from "../lib/ia";
 
 let jsPDF = null;
 
@@ -3080,8 +3081,10 @@ export function RapportPhotosModal({ rapport = {}, onClose, onSaved }) {
               </div>
               <div className="rpe-bloc">
                 <div className="rpe-bloc-titre"><span>Textes</span></div>
-                <Field label="Introduction (facultatif)"><textarea rows={4} value={options.intro} onChange={(e) => setO("intro", e.target.value)} placeholder="Contexte de l'intervention, objet du relevé, conditions de vol…" /></Field>
-                <Field label="Conclusion (facultatif)"><textarea rows={4} value={options.conclusion} onChange={(e) => setO("conclusion", e.target.value)} placeholder="Synthèse des constats, recommandations, suites à donner…" /></Field>
+                <Field label="Introduction (facultatif)"><textarea rows={4} value={options.intro} onChange={(e) => setO("intro", e.target.value)} placeholder="Contexte de l'intervention, objet du relevé…" />
+                  <ReformulerIA texte={options.intro || ""} champ="introduction" typeRapport={meta.typePrestation} onAccepter={(t) => setO("intro", t)} /></Field>
+                <Field label="Conclusion (facultatif)"><textarea rows={4} value={options.conclusion} onChange={(e) => setO("conclusion", e.target.value)} placeholder="Synthèse des constats, recommandations, suites à donner…" />
+                  <ReformulerIA texte={options.conclusion || ""} champ="conclusion" typeRapport={meta.typePrestation} onAccepter={(t) => setO("conclusion", t)} /></Field>
               </div>
             </>}
 
@@ -3678,6 +3681,55 @@ function ptGpsSurPlan_(plan, photo) {
   return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x: +x.toFixed(4), y: +y.toFixed(4), gps: true } : null;
 }
 
+// Proposition de reformulation par l'IA, à accepter ou refuser (le texte n'est jamais remplacé sans accord)
+function ReformulerIA({ texte, champ, typeRapport, onAccepter }) {
+  const [etat, setEtat] = useState(""); // "" | attente | config | erreur
+  const [erreur, setErreur] = useState("");
+  const [prop, setProp] = useState(null);
+  const [cfg, setCfg] = useState(null);
+  const [saisie, setSaisie] = useState({ prov: "gemini", key: "" });
+  const lancer = async (c0) => {
+    const c = c0 || cfg || await ia.lireCfgIa(); setCfg(c);
+    if (!ia.iaPrete(c)) { setSaisie({ prov: c.prov === "claude" ? "claude" : "gemini", key: "" }); setEtat("config"); return; }
+    setEtat("attente"); setProp(null);
+    try { setProp(await ia.reformuler(c, texte, { champ, typeRapport })); setEtat(""); }
+    catch (e) { setErreur(e.message); setEtat("erreur"); }
+  };
+  const enregistrerCfg = async () => {
+    const c = { ...(cfg || {}), prov: saisie.prov, key: saisie.key.trim(), model: "" };
+    try { await ia.ecrireCfgIa(c); } catch { /* navigateur sans IndexedDB : la clé ne servira qu'à cette session */ }
+    lancer(c);
+  };
+  return (
+    <div className="ia-reformuler">
+      <button type="button" className="ia-btn" disabled={!texte.trim() || etat === "attente"} onClick={() => lancer()} title={texte.trim() ? "L'IA propose une nouvelle formulation, que tu acceptes ou refuses" : "Rédige d'abord un texte"}>
+        {etat === "attente" ? <><Loader2 size={13} className="spin" /> Reformulation…</> : "✨ Reformuler avec l'IA"}
+      </button>
+      {etat === "erreur" && <p className="ia-erreur">Reformulation impossible : {erreur} <button type="button" className="ia-lien" onClick={() => { setSaisie({ prov: cfg?.prov === "claude" ? "claude" : "gemini", key: "" }); setEtat("config"); }}>Changer la clé</button></p>}
+      {etat === "config" && (
+        <div className="ia-config">
+          <strong>Configurer l'IA</strong>
+          <div className="ia-seg">{[["gemini", "Gemini (Google)"], ["claude", "Claude (Anthropic)"]].map(([k, l]) => <button key={k} type="button" className={saisie.prov === k ? "actif" : ""} onClick={() => setSaisie((x) => ({ ...x, prov: k }))}>{l}</button>)}</div>
+          <input type="password" autoComplete="off" value={saisie.key} onChange={(e) => setSaisie((x) => ({ ...x, key: e.target.value }))} placeholder={saisie.prov === "gemini" ? "Clé d'API Gemini (aistudio.google.com)" : "Clé d'API Anthropic (console.anthropic.com)"} />
+          <p className="ia-note">La clé reste sur cet appareil (partagée avec le module PPPT) et ne sert qu'aux appels vers {saisie.prov === "gemini" ? "Google" : "Anthropic"}. {saisie.prov === "gemini" ? "En offre gratuite, Google peut réutiliser les textes envoyés : pour des données clients, active la facturation." : ""}</p>
+          <div className="ia-actions"><button type="button" className="ia-ok" disabled={!saisie.key.trim()} onClick={enregistrerCfg}>Enregistrer et reformuler</button><button type="button" onClick={() => setEtat("")}>Annuler</button></div>
+        </div>
+      )}
+      {prop && (
+        <div className="ia-proposition">
+          <span className="ia-titre">Proposition de l'IA</span>
+          <p>{prop}</p>
+          <div className="ia-actions">
+            <button type="button" className="ia-ok" onClick={() => { onAccepter(prop); setProp(null); }}><Check size={14} /> Remplacer</button>
+            <button type="button" onClick={() => setProp(null)}><X size={14} /> Refuser</button>
+            <button type="button" onClick={() => lancer()}>↻ Autre proposition</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Terrain : type de rapport, titre, introduction et conclusion (depuis la page principale du rapport)
 function FeuilleTexteRapport({ rapport, onMaj, onFermer }) {
   const [v, setV] = useState({ titre: rapport.titre || "", intro: rapport.intro || "", conclusion: rapport.conclusion || "" });
@@ -3696,9 +3748,11 @@ function FeuilleTexteRapport({ rapport, onMaj, onFermer }) {
       }} /></div>
       <label className="tr-champ">Titre<input value={v.titre} onChange={(e) => setV((x) => ({ ...x, titre: e.target.value }))} /></label>
       <div className="tr-champ"><span className="tr-champ-tete">Introduction <BoutonDictee court onTexte={ajouter("intro")} /></span>
-        <textarea rows={6} value={v.intro} onChange={(e) => setV((x) => ({ ...x, intro: e.target.value }))} placeholder="Contexte et objet de l'intervention" /></div>
+        <textarea rows={6} value={v.intro} onChange={(e) => setV((x) => ({ ...x, intro: e.target.value }))} placeholder="Contexte et objet de l'intervention" />
+        <ReformulerIA texte={v.intro} champ="introduction" typeRapport={rapport.typePrestation} onAccepter={(t) => setV((x) => ({ ...x, intro: t }))} /></div>
       <div className="tr-champ"><span className="tr-champ-tete">Conclusion <BoutonDictee court onTexte={ajouter("conclusion")} /></span>
-        <textarea rows={6} value={v.conclusion} onChange={(e) => setV((x) => ({ ...x, conclusion: e.target.value }))} placeholder="Synthèse, priorités, réserves" /></div>
+        <textarea rows={6} value={v.conclusion} onChange={(e) => setV((x) => ({ ...x, conclusion: e.target.value }))} placeholder="Synthèse, priorités, réserves" />
+        <ReformulerIA texte={v.conclusion} champ="conclusion" typeRapport={rapport.typePrestation} onAccepter={(t) => setV((x) => ({ ...x, conclusion: t }))} /></div>
     </div>
   );
 }
