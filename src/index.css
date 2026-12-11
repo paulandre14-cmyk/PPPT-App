@@ -1036,3 +1036,12 @@ button.rapport-coche { border: none; cursor: pointer; }
 .type-rapport-choix button.actif { background: #0656a2; border-color: #0656a2; color: #fff; }
 .type-rapport input { width: 100%; box-sizing: border-box; }
 .type-rapport.tr .type-rapport-choix button { padding: 10px 4px; font-size: 14.5px; border-radius: 10px; }
+
+/* Page principale du rapport (terrain) : type, intro, conclusion */
+.tr-texte-btn { display: flex; align-items: center; gap: 10px; width: calc(100% - 8px); margin: 0 4px 8px; border: 1px solid #cfcabd; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; color: #1b2430; text-align: left; }
+.tr-texte-btn span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-texte-btn span:not(:first-child) { color: #9a958a; white-space: nowrap; }
+.tr-texte-btn span.ok { color: #2c6a3a; font-weight: 600; }
+.tr-champ-tete { display: flex; align-items: center; justify-content: space-between; }
+.tr-champ-tete .tr-micro { padding: 4px 12px; font-size: 17px; }
+.tr-texte-rapport textarea { min-height: 120px; }

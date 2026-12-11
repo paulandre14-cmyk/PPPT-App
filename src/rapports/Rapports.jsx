@@ -79,7 +79,9 @@ function modeleRapport_(type, m = {}) {
   const ctx = {
     demande: (m.client || "").trim() ? `À la demande de ${m.client.trim()}` : "À la demande du maître d'ouvrage",
     date: `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
-    lieu: adr ? `au ${adr}` : "", lieuDe: adr ? `du ${adr}` : "du site",
+    // rue connue : « au 24 rue… » ; ville seule : « à Vaucresson »
+    lieu: (m.adresse || "").trim() ? `au ${adr}` : (m.ville || "").trim() ? `à ${m.ville.trim()}` : "",
+    lieuDe: (m.adresse || "").trim() ? `du ${adr}` : (m.ville || "").trim() ? `du site, à ${m.ville.trim()}` : "du site",
   };
   return { titre: t.titre, intro: t.intro(ctx).replace(/\s+/g, " ").replace(" .", "."), conclusion: t.conclusion };
 }
@@ -3676,6 +3678,31 @@ function ptGpsSurPlan_(plan, photo) {
   return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x: +x.toFixed(4), y: +y.toFixed(4), gps: true } : null;
 }
 
+// Terrain : type de rapport, titre, introduction et conclusion (depuis la page principale du rapport)
+function FeuilleTexteRapport({ rapport, onMaj, onFermer }) {
+  const [v, setV] = useState({ titre: rapport.titre || "", intro: rapport.intro || "", conclusion: rapport.conclusion || "" });
+  const vRef = useRef(v); vRef.current = v;
+  const rRef = useRef(rapport); rRef.current = rapport;
+  const enregistrer = () => { const c = vRef.current, r = rRef.current; const ch = {}; ["titre", "intro", "conclusion"].forEach((k) => { if (c[k] !== (r[k] || "")) ch[k] = c[k]; }); if (Object.keys(ch).length) onMaj(ch); };
+  useEffect(() => { const t = setTimeout(enregistrer, 700); return () => clearTimeout(t); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => enregistrer(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ajouter = (k) => (t) => setV((x) => ({ ...x, [k]: x[k].trim() ? `${x[k].trim()} ${t}` : t.charAt(0).toUpperCase() + t.slice(1) }));
+  return (
+    <div className="tr-feuille tr-texte-rapport">
+      <div className="tr-feuille-tete"><strong>Rapport</strong><button type="button" onClick={() => { enregistrer(); onFermer(); }}>OK</button></div>
+      <div className="tr-champ">Type de rapport<ChoixTypeRapport classe="tr" value={rapport.typePrestation || ""} onChange={(type) => {
+        const ch = changementsType_(type, { ...rapport, ...vRef.current }, rapport);
+        setV((x) => ({ ...x, ...ch })); onMaj({ typePrestation: type, ...vRef.current, ...ch });
+      }} /></div>
+      <label className="tr-champ">Titre<input value={v.titre} onChange={(e) => setV((x) => ({ ...x, titre: e.target.value }))} /></label>
+      <div className="tr-champ"><span className="tr-champ-tete">Introduction <BoutonDictee court onTexte={ajouter("intro")} /></span>
+        <textarea rows={6} value={v.intro} onChange={(e) => setV((x) => ({ ...x, intro: e.target.value }))} placeholder="Contexte et objet de l'intervention" /></div>
+      <div className="tr-champ"><span className="tr-champ-tete">Conclusion <BoutonDictee court onTexte={ajouter("conclusion")} /></span>
+        <textarea rows={6} value={v.conclusion} onChange={(e) => setV((x) => ({ ...x, conclusion: e.target.value }))} placeholder="Synthèse, priorités, réserves" /></div>
+    </div>
+  );
+}
+
 function LocalisationPlan({ plans, photo, numero, numeros, planInitial, onValider, onFermer, onAjouterPlan }) {
   const [planId, setPlanId] = useState(planInitial && plans.some((x) => x.id === planInitial) ? planInitial : plans[0]?.id);
   const plan = plans.find((x) => x.id === planId);
@@ -3769,6 +3796,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
   const [annoter, setAnnoter] = useState(null);
   const [nouveau, setNouveau] = useState(false);
   const [desoOuvert, setDesoOuvert] = useState(false);
+  const [texteOuvert, setTexteOuvert] = useState(false); // type, intro, conclusion
   const [apercu, setApercu] = useState(false);
   const [ficheRapide, setFicheRapide] = useState(false); // page photo allégée, ouverte juste après la prise de vue
   const [modeSel, setModeSel] = useState(false); // sélection de plusieurs photos
@@ -4064,6 +4092,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
   useRetour_(!!courant, () => fermerRapport());
   useRetour_(apercu && !!courant, () => setApercu(false));
   useRetour_(desoOuvert && !!courant, () => setDesoOuvert(false));
+  useRetour_(texteOuvert && !!courant, () => setTexteOuvert(false));
   useRetour_(!!fiche && !!courant, () => setFiche(null));
   useRetour_(modeSel && !!courant, () => { setModeSel(false); setSelTerrain([]); });
   useRetour_(plansOuvert && !!courant, () => setPlansOuvert(false));
@@ -4115,6 +4144,11 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
         <span>{photosR.length} photo(s)</span>
         <button type="button" className="tr-plans-btn" onClick={() => setPlansOuvert(true)}>🗺 Plans{plansL.length ? ` (${plansL.length})` : ""}</button>
       </div>
+      <button type="button" className="tr-texte-btn" onClick={() => setTexteOuvert(true)}>
+        <span>📝 <b>{courant.typePrestation || "Type de rapport"}</b></span>
+        <span className={courant.intro?.trim() ? "ok" : ""}>Intro {courant.intro?.trim() ? "✓" : "—"}</span>
+        <span className={courant.conclusion?.trim() ? "ok" : ""}>Conclusion {courant.conclusion?.trim() ? "✓" : "—"}</span>
+      </button>
       <div className="tr-sections">
         {(() => {
           const nb = (id) => photosR.filter((p) => (courant.sections.some((x) => x.id === p.sectionId) ? p.sectionId : "") === id).length;
@@ -4268,6 +4302,7 @@ export function TerrainApp({ session, onAccueil, onBureau }) {
       )}
       <input ref={inputPlanPhoto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { recevoirPlan(e.target.files); e.target.value = ""; }} />
       <input ref={inputPlanFichier} type="file" accept="image/*" multiple hidden onChange={(e) => { recevoirPlan(e.target.files); e.target.value = ""; }} />
+      {texteOuvert && <FeuilleTexteRapport rapport={courant} onMaj={(ch) => majCourant(ch)} onFermer={() => setTexteOuvert(false)} />}
       {desoOuvert && (
         <div className="tr-feuille">
           <div className="tr-feuille-tete"><strong>Désordres</strong><button type="button" onClick={() => setDesoOuvert(false)}>Fermer</button></div>
