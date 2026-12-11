@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/arimo": "^5.3.1",
+    "@fontsource/tinos": "^5.3.1",
     "@supabase/supabase-js": "^2.45.4",
     "heic-to": "^1.6.7",
     "idb": "^8.0.3",

@@ -1,6 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+// Polices aux mêmes dimensions que celles du PDF (Times, Helvetica) : l'aperçu coupe les lignes comme le PDF, y compris sur Android
+import "@fontsource/tinos/latin-400.css";
+import "@fontsource/tinos/latin-700.css";
+import "@fontsource/tinos/latin-400-italic.css";
+import "@fontsource/arimo/latin-400.css";
+import "@fontsource/arimo/latin-700.css";
 import "./index.css";
 import "./tripode.css";
 

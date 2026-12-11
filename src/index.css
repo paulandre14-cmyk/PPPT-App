@@ -509,7 +509,7 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rp-bascule button { border: none; background: transparent; padding: 3px 12px; font-size: 12px; cursor: pointer; color: var(--text); font-weight: 600; }
 .rp-bascule button.actif { background: var(--c-green, #0656a2); color: #fff; }
 .rp-boite { max-height: 74vh; overflow: auto; background: #8a8a86; border-radius: 8px; padding: 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 14px; }
-.rp-page { background: #fff; color: #111; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.35); box-sizing: border-box; font-family: "Times New Roman", Times, serif; text-align: left; flex: 0 0 auto; }
+.rp-page { background: #fff; color: #111; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.35); box-sizing: border-box; font-family: "Tinos", "Times New Roman", Times, serif; text-align: left; flex: 0 0 auto; }
 .rp-entete-suite { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid #c8c8c8; color: #5a5a5a; line-height: 1.25; }
 .rp-entete-suite b { color: #111; }
 .rp-titre-rapport { width: 100%; border: 1px dashed transparent; background: transparent; font-family: inherit; font-weight: 700; text-transform: uppercase; color: #111; padding: 0; }
@@ -533,7 +533,7 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rp-outils button { border: none; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .rp-cap { overflow: hidden; color: #3c3c3c; padding-top: 2px; }
 .rp-cap-l1 { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-.rp-grav { border: none; border-radius: 3px; color: #fff; font-size: .82em; font-weight: 700; padding: 0 4px; cursor: pointer; line-height: 1.5; font-family: Helvetica, Arial, sans-serif; }
+.rp-grav { border: none; border-radius: 3px; color: #fff; font-size: .82em; font-weight: 700; padding: 0 4px; cursor: pointer; line-height: 1.5; font-family: "Arimo", Helvetica, Arial, sans-serif; }
 .rp-grav-vide { background: transparent; color: #999; border: 1px dashed #bbb; font-weight: 500; opacity: 0; }
 .rp-cell:hover .rp-grav-vide { opacity: 1; }
 .rp-date { margin-left: auto; color: #777; }
@@ -544,7 +544,7 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rp-ajout-leg { position: absolute; left: 4px; bottom: 4px; display: none; border: none; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; padding: 2px 6px; cursor: pointer; }
 .rp-cell:hover .rp-ajout-leg { display: block; }
 .rp-plan { position: relative; background: repeating-linear-gradient(45deg, #e9ebe4, #e9ebe4 10px, #e2e5dc 10px, #e2e5dc 20px); border: 1px solid #aaa; }
-.rp-plan-pt { position: absolute; transform: translate(-50%, -50%); color: #fff; border: 1.5px solid #fff; border-radius: 999px; min-width: 1.9em; text-align: center; font-weight: 700; font-family: Helvetica, Arial, sans-serif; cursor: pointer; padding: 1px 3px; }
+.rp-plan-pt { position: absolute; transform: translate(-50%, -50%); color: #fff; border: 1.5px solid #fff; border-radius: 999px; min-width: 1.9em; text-align: center; font-weight: 700; font-family: "Arimo", Helvetica, Arial, sans-serif; cursor: pointer; padding: 1px 3px; }
 .rp-plan-note { position: absolute; left: 8px; bottom: 8px; right: 8px; color: #555; font-style: italic; font-family: system-ui, sans-serif; }
 .rp-table { width: 100%; border-collapse: collapse; }
 .rp-table th { background: #0656a2; color: #fff; text-align: left; padding: 3px 5px; }
@@ -609,7 +609,7 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rp-ligne:hover { background: #fffaf0; }
 .rp-texte-vide { border: 1px dashed #ccc; color: #999; height: 100%; display: flex; align-items: center; padding: 0 6px; cursor: text; font-style: italic; box-sizing: border-box; }
 .rp-edit-texte { position: absolute; z-index: 6; background: #fffaf0; box-shadow: 0 2px 12px rgba(0,0,0,.25); padding: 4px; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-.rp-tag { border: 1px solid #333; border-radius: 3px; padding: 0 3px; font-weight: 700; font-family: Helvetica, Arial, sans-serif; font-size: .8em; line-height: 1.45; }
+.rp-tag { border: 1px solid #333; border-radius: 3px; padding: 0 3px; font-weight: 700; font-family: "Arimo", Helvetica, Arial, sans-serif; font-size: .8em; line-height: 1.45; }
 .rp-syn-case { background: #f8f8f6; border: 1px solid #ddd; display: flex; align-items: center; gap: 6px; padding-left: 8px; box-sizing: border-box; }
 .rp-syn-ligne { display: flex; gap: 10px; cursor: pointer; }
 .rp-syn-img { background: #f3f3f3; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -644,7 +644,7 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rep-pin.actif { box-shadow: 0 0 0 3px #d89b3a; }
 .rep-cadre { position: relative; display: inline-block; line-height: 0; }
 .rp-pied-filet { position: absolute; border-top: 1px solid #dcdcdc; }
-.rp-pied-txt { position: absolute; white-space: nowrap; line-height: 1; font-family: "Times New Roman", Times, serif; }
+.rp-pied-txt { position: absolute; white-space: nowrap; line-height: 1; font-family: "Tinos", "Times New Roman", Times, serif; }
 /* Module Rapports photos */
 .rapport-meta { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; padding: 10px; margin-bottom: 10px; border-radius: 10px; background: var(--surface-2, #f4f2ec); box-sizing: border-box; max-width: 100%; }
 .rapport-meta > * { flex: 1 1 150px; min-width: 0; }
@@ -953,7 +953,7 @@ button.rapport-coche { border: none; cursor: pointer; }
 .rp-charte-tripode .rp-titre { background: #eaf1f9; border-left-color: #0656a2; }
 .rp-charte-tripode .rp-fiche-mission { background: #f3f7fc; }
 .rp-charte-tripode .rp-tab-entete { background: #0656a2; }
-.rp-pied-tripode { color: #0656a2; font-family: Helvetica, Arial, sans-serif; }
+.rp-pied-tripode { color: #0656a2; font-family: "Arimo", Helvetica, Arial, sans-serif; }
 .rp-pied-tripode b { color: #b67f57; }
 /* Aperçu du PDF : plein écran par-dessus l'éditeur de rapport */
 .rpe-apercu { position: fixed; inset: 2vh 2vw; z-index: 1200; margin: 0; display: flex; flex-direction: column; background: var(--surface, #fff); border: 1px solid var(--border, #ddd); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.35); padding: 10px 12px 12px; }
@@ -1046,21 +1046,3 @@ button.rapport-coche { border: none; cursor: pointer; }
 .tr-champ-tete .tr-micro { padding: 4px 12px; font-size: 17px; }
 .tr-texte-rapport textarea { min-height: 120px; }
 
-/* Reformulation par l'IA */
-.ia-reformuler { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-.ia-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #b9c9e0; background: #eef3fa; color: #0656a2; border-radius: 9px; padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.ia-btn:disabled { opacity: .45; cursor: default; }
-.ia-erreur { margin: 0; color: #b3261e; font-size: 12.5px; }
-.ia-proposition, .ia-config { border: 1.5px solid #0656a2; background: #f5f8fd; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; color: #1b2430; }
-.ia-proposition p { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
-.ia-titre { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #0656a2; }
-.ia-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.ia-actions button { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cfcabd; background: #fff; border-radius: 9px; padding: 7px 11px; font-size: 13.5px; color: #1b2430; cursor: pointer; }
-.ia-actions .ia-ok { background: #0656a2; border-color: #0656a2; color: #fff; font-weight: 700; }
-.ia-actions .ia-ok:disabled { opacity: .45; }
-.ia-seg { display: flex; gap: 5px; }
-.ia-seg button { flex: 1; border: 1.5px solid #cfcabd; background: #fff; border-radius: 8px; padding: 7px 4px; font-size: 13px; color: #1b2430; }
-.ia-seg button.actif { background: #0656a2; border-color: #0656a2; color: #fff; font-weight: 700; }
-.ia-config input { font-size: 15px; padding: 8px 10px; border: 1px solid #cfcabd; border-radius: 8px; }
-.ia-note { margin: 0; font-size: 12px; color: #6b7280; }
-.ia-lien { border: 0; background: none; color: #0656a2; text-decoration: underline; padding: 0 0 0 4px; font-size: 12.5px; cursor: pointer; }
