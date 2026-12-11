@@ -1219,7 +1219,7 @@ function useAnnotateur_(photo, { onCommit = null, selRef = null, maxPx = 1600, c
     </div>
   );
   const choixDeso = !selection && outil === "desordre";
-  const barre2 = compact && !selection && !avecTexte && !choixDeso ? <p className="reg-check-hint annot-aide">{outil ? "Touche la photo pour tracer." : "Choisis un outil, puis touche la photo. Touche une annotation pour la déplacer ou la supprimer."}</p> : choixDeso ? (
+  const barre2 = (compact || paletteRepliee) && !selection && !avecTexte && !choixDeso ? null : choixDeso ? (
     <div className="annot-barre annot-barre-2 annot-deso">
       {desordres.length ? <>
         <span className="reg-check-hint" style={{ margin: 0 }}>Désordre à placer :</span>
@@ -3292,14 +3292,16 @@ function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer,
   useEffect(() => { const t = setTimeout(enregistrerLegende, 800); return () => clearTimeout(t); }, [legende]); // eslint-disable-line react-hooks/exhaustive-deps
   const quitter = (fn) => () => { enregistrerLegende(); fn(); };
   const g0 = p.gravite || "";
-  const entete = <>
-    <div className="tr-pp-nav">
+  // Bandeau fixe en haut de l'écran : photo précédente / suivante et OK
+  const bandeau = (
+    <div className="tr-pp-nav tr-pp-bandeau">
       <button type="button" onClick={quitter(() => onNav(-1))} disabled={num === 1}>‹</button>
       <strong>Photo {num} / {total}</strong>
       <button type="button" onClick={quitter(() => onNav(1))} disabled={num === total}>›</button>
       <button type="button" className="tr-pp-ok" onClick={quitter(onFermer)}>OK</button>
     </div>
-    {!rapide && <p className="tr-gris" style={{ margin: "2px 0 6px" }}>{new Date(p.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}{p.geo ? ` · GPS${p.geo.acc ? ` ±${p.geo.acc} m` : ""}` : " · sans GPS"}{p.cap != null ? ` · cap ${p.cap}°` : ""}</p>}
+  );
+  const entete = <>
     <div className="tr-pp-leg">
       <textarea rows={2} value={legende} onChange={(e) => setLegende(e.target.value)} onBlur={enregistrerLegende} placeholder="Légende / observation" />
       <BoutonDictee onTexte={(t) => setLegende((l) => (l.trim() ? `${l.trim()} ${t}` : t.charAt(0).toUpperCase() + t.slice(1)))} />
@@ -3308,11 +3310,9 @@ function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer,
       {[{ id: "", label: "Aucune", css: "#666" }, ...GRAVITES_PHOTO].map((g) => (
         <button key={g.id || "0"} type="button" className={g0 === g.id ? "actif" : ""} style={g0 === g.id ? { background: g.css, borderColor: g.css, color: "#fff" } : { borderColor: g.css, color: g.css }} onClick={() => onMaj({ gravite: g.id })}>{g.label}</button>
       ))}
+      <button type="button" className={"tr-pp-loc" + (p.loc ? " ok" : "")} onClick={() => { enregistrerLegende(); onLocaliser(); }} title={p.loc ? `Localisée${titrePlanLoc ? ` sur « ${titrePlanLoc} »` : ""} : toucher pour modifier` : "Placer la photo sur un plan"}>📍{p.loc ? "✓" : ""}</button>
     </div>
-    <div className="tr-pp-ligne">
-      <button type="button" className={"tr-pp-loc" + (p.loc ? " ok" : "")} onClick={() => { enregistrerLegende(); onLocaliser(); }} title="Placer la photo sur un plan">📍 {p.loc ? (titrePlanLoc || "Localisée") : "Localiser"}</button>
-      <button type="button" className="tr-gros tr-pp-suivante" onClick={() => { enregistrerLegende(); onPhotoSuivante(); }}><Camera size={20} /> Photo suivante</button>
-    </div>
+    <button type="button" className="tr-gros tr-pp-suivante" onClick={() => { enregistrerLegende(); onPhotoSuivante(); }}><Camera size={20} /> Photo suivante</button>
   </>;
   const desordresChips = (
     <div className="fiche-desos tr-pp-desos">
@@ -3370,6 +3370,7 @@ function PagePhotoTerrain({ p, num, total, url, rapport, codes, onMaj, onFermer,
   </>;
   return (
     <div className={"tr-page-photo" + (rapide ? " rapide" : "")}>
+      {bandeau}
       {!url ? <div className="rpe-photo-centre"><div className="rapport-conv">…</div></div> : (
         <AnnotateurInline key={p.id} photo={{ ...p, url, formes: p.formes || [] }} selRef={selRef} entete={entete} apres={apres} compact={rapide} paletteRepliee
           desordres={rapport.desordres} codes={codes} nouveauDesordre={async (t) => (await onCreerDesordre(t))?.id}

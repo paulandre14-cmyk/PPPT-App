@@ -984,3 +984,12 @@ button.rapport-coche { border: none; cursor: pointer; }
 .tr-aerien-zoom button:disabled { opacity: .35; }
 .tr-aerien-zoom span { font-size: 13px; min-width: 58px; text-align: center; color: #1b2430; }
 .tr-gros:disabled { opacity: .45; }
+
+/* Page photo (terrain) : bandeau fixe en haut, localisation sur la ligne des gravités */
+.tr-page-photo { top: calc(52px + env(safe-area-inset-top)); }
+.tr-pp-bandeau { position: fixed; top: 0; left: 0; right: 0; z-index: 31; margin: 0 !important; height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 10px 0; background: #f4f2ec; border-bottom: 1px solid #ddd8cc; box-sizing: border-box; }
+.tr-page-photo .tr-pp-bandeau button { padding: 6px 14px; }
+.tr-pp-grav { grid-template-columns: repeat(4, 1fr) auto; }
+.tr-pp-grav .tr-pp-loc { margin: 0; max-width: none; padding: 0 12px; font-size: 18px; border-width: 2px; border-radius: 10px; font-weight: 700; }
+.tr-page-photo.rapide .tr-pp-grav .tr-pp-loc { margin: 0; padding: 0 10px; }
+@media (orientation: landscape) and (min-width: 700px) { .tr-page-photo .rpe-photo-outils { padding-top: 10px; } }
